@@ -1,0 +1,271 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_glass_card"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_wg_book" />
+
+        <TextView
+            android:id="@+id/wg_header_left"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="今天 / 星期四"
+            android:textColor="@color/wg_text2"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/wg_header_right"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:maxLines="1"
+            android:text="第5周"
+            android:textColor="@color/wg_text3"
+            android:textSize="11.5sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/wg_list_container"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="7dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:id="@+id/wg_row_0"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_glass_slot"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="5dp">
+
+            <LinearLayout
+                android:id="@+id/wg_row_0_times"
+                android:layout_width="40dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/wg_row_0_start"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:text="08:00"
+                    android:textColor="@color/wg_text2"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/wg_row_0_end"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:text="09:40"
+                    android:textColor="@color/wg_text3"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <FrameLayout
+                android:id="@+id/wg_row_0_bar"
+                android:layout_width="3dp"
+                android:layout_height="26dp"
+                android:layout_marginHorizontal="8dp"
+                android:background="@drawable/widget_bar_0" />
+
+            <LinearLayout
+                android:id="@+id/wg_row_0_info"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/wg_row_0_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="大学英语"
+                    android:textColor="@color/wg_text1"
+                    android:textSize="14.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/wg_row_0_sub"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="第1-2节 | 教三楼3-217 | 蔡老师"
+                    android:textColor="@color/wg_text3"
+                    android:textSize="11sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/wg_row_1"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_glass_slot"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="5dp">
+
+            <LinearLayout
+                android:id="@+id/wg_row_1_times"
+                android:layout_width="40dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/wg_row_1_start"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:text="10:00"
+                    android:textColor="@color/wg_text2"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/wg_row_1_end"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:text="11:40"
+                    android:textColor="@color/wg_text3"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <FrameLayout
+                android:id="@+id/wg_row_1_bar"
+                android:layout_width="3dp"
+                android:layout_height="26dp"
+                android:layout_marginHorizontal="8dp"
+                android:background="@drawable/widget_bar_1" />
+
+            <LinearLayout
+                android:id="@+id/wg_row_1_info"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/wg_row_1_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="高等数学"
+                    android:textColor="@color/wg_text1"
+                    android:textSize="14.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/wg_row_1_sub"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="第3-4节 | 教三楼4-317 | 王老师"
+                    android:textColor="@color/wg_text3"
+                    android:textSize="11sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/wg_footer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="5dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/wg_more_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="其他 2 节课程"
+            android:textColor="@color/wg_text3"
+            android:textSize="10.5sp" />
+
+        <ImageView
+            android:id="@+id/wg_dot_0"
+            android:layout_width="4.5dp"
+            android:layout_height="4.5dp"
+            android:layout_marginStart="5dp"
+            android:contentDescription="@null"
+            android:src="@drawable/widget_dot_0" />
+
+        <ImageView
+            android:id="@+id/wg_dot_1"
+            android:layout_width="4.5dp"
+            android:layout_height="4.5dp"
+            android:layout_marginStart="3dp"
+            android:contentDescription="@null"
+            android:src="@drawable/widget_dot_1" />
+
+        <ImageView
+            android:id="@+id/wg_dot_2"
+            android:layout_width="4.5dp"
+            android:layout_height="4.5dp"
+            android:layout_marginStart="3dp"
+            android:contentDescription="@null"
+            android:src="@drawable/widget_dot_2" />
+
+        <ImageView
+            android:id="@+id/wg_dot_3"
+            android:layout_width="4.5dp"
+            android:layout_height="4.5dp"
+            android:layout_marginStart="3dp"
+            android:contentDescription="@null"
+            android:src="@drawable/widget_dot_3" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/wg_content_empty"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/wg_empty_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="今日课程已上完"
+            android:textColor="@color/wg_text3"
+            android:textSize="14sp" />
+    </LinearLayout>
+</LinearLayout>

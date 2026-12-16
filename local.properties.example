@@ -1,0 +1,10 @@
+# 本机 Android SDK 路径（Android Studio 会自动生成，勿提交真实 local.properties）
+sdk.dir=D:/path/to/android-sdk
+
+# 可选：坚果云 WebDAV 远端配置源（留空时 App 正常构建与运行，仅跳过远端更新/公告检查）
+# webdav.user=your_account@example.com
+# webdav.password=your_app_password
+
+# 可选：高德 Web JS API Key 与安全密钥（留空时仍可构建，校园地图页显示配置提示）
+# amap.js.key=your_amap_js_key
+# amap.js.security=your_amap_js_security_code

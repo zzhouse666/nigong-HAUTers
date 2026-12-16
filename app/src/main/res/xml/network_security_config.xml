@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- 局域网校园网门户（如 172.16.154.130）与离线探活（generate_204）仅支持 HTTP，
+         更新下载与 WebDAV 远端配置仍在 RemoteUrls 中强制校验证书并仅允许 https:// -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

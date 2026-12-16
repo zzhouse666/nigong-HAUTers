@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 顶栏迷你双页渐变小书本图标 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="14dp"
+    android:height="14dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#4F8FF7"
+        android:pathData="M4,5C4,3.9 4.9,3 6,3H12V20H6C4.9,20 4,19.1 4,18V5Z" />
+    <path
+        android:fillColor="#7C8BFF"
+        android:pathData="M12,3H18C19.1,3 20,3.9 20,5V18C20,19.1 19.1,20 18,20H12V3Z" />
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M12,4.2L17.2,5.6V18.8L12,17.4V4.2Z" />
+</vector>

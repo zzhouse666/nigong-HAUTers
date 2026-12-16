@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- 笔记提醒是「今晚 20:00」这类分钟级时刻，需要精确闹钟；未授权时自动退化为非精确 -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- 强制更新：下载完安装包后拉起系统安装器 -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- 快递页按需读取短信取件码（仅在用户主动授权后扫描） -->
+    <uses-permission android:name="android.permission.READ_SMS" />
+    <!-- 校园地图页定位当前所在位置（仅用户主动在地图页点击定位/导航时申请） -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- 申请「桌面快捷方式」权限，避免小米等桌面拦截应用内添加小部件弹窗 -->
+    <uses-permission android:name="com.android.launcher.permission.INSTALL_SHORTCUT" />
+
+    <!-- Android 11+ 包可见性：用于跳转学习通、唤起拼多多授权、拉起菜鸟查件与微信赞赏扫一扫 -->
+    <queries>
+        <package android:name="com.chaoxing.mobile" />
+        <package android:name="com.xunmeng.pinduoduo" />
+        <package android:name="com.cainiao.wireless" />
+        <package android:name="com.tencent.mm" />
+        <intent>
+            <action android:name="miui.intent.action.APP_PERM_EDITOR" />
+        </intent>
+    </queries>
+
+    <application
+        android:name=".TimetableApp"
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:enableOnBackInvokedCallback="true"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:theme="@style/Theme.Timetable">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.Timetable">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- 校园网后台自动守护前台服务（仅用户主动打开开关时启用） -->
+        <service
+            android:name=".data.campusnet.CampusNetGuardService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="campus_network_auto_auth" />
+        </service>
+
+        <!-- 快递平台登录验证：透明弹窗承载京东/顺丰风控 WebView -->
+        <activity
+            android:name=".ui.pickup.CaptchaActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- 菜鸟/快递 App 推送通知识别（需用户在系统设置授权） -->
+        <service
+            android:name=".data.pickup.sms.CainiaoNotificationListenerService"
+            android:exported="true"
+            android:label="泥工取件码识别"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+
+        <!-- 学习通作业 / 考试详情：App 内 WebView，带上登录 Cookie 直达那一条 -->
+        <activity
+            android:name=".ui.xuexitong.ChaoxingTaskActivity"
+            android:exported="false"
+            android:label="学习通作业"
+            android:theme="@style/Theme.Timetable" />
+
+        <!-- 强制更新下载的 APK 通过这里交给系统安装器（Android 7+ 不允许直接读文件路径） -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <!-- 课程笔记提醒的精确闹钟回执（笔记到点发系统通知） -->
+        <receiver
+            android:name=".notify.NoteReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.fengkao.timetable.NOTE_REMINDER_TICK" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 课前提醒与常驻上课倒计时刷新回执 -->
+        <receiver
+            android:name=".notify.ClassReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.fengkao.timetable.CLASS_REMIND_TICK" />
+                <action android:name="com.fengkao.timetable.CLASS_COUNTDOWN_TICK" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 顺丰 MIMP 会话闹钟强保活回执 -->
+        <receiver
+            android:name=".SfKeepAliveReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.fengkao.timetable.SF_KEEP_ALIVE_TICK" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+                
+        <!-- Widget 预览（仅限应用内预览） -->
+        <activity
+            android:name=".widget.WidgetPreviewActivity"
+            android:exported="false"
+            android:label="Widget 预览" />
+
+        <!-- 1. 课表 2×2 -->
+        <receiver
+            android:name=".widget.WidgetSchedule2x2Provider"
+            android:exported="false"
+            android:label="@string/widget_2x2_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_OPTIONS_CHANGED" />
+                <action android:name="com.fengkao.timetable.widget.ALARM_TICK" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_2x2" />
+        </receiver>
+
+        <!-- 2. 常用功能 4×2（左侧课表 + 右侧学习通/空教室/身份码） -->
+        <receiver
+            android:name=".widget.WidgetCommonActionsProvider"
+            android:exported="false"
+            android:label="@string/widget_actions_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_OPTIONS_CHANGED" />
+                <action android:name="com.fengkao.timetable.widget.ALARM_TICK" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_common_actions" />
+        </receiver>
+
+        <!-- 3. 课表 4×2 -->
+        <receiver
+            android:name=".widget.WidgetSchedule4x2Provider"
+            android:exported="false"
+            android:label="@string/widget_4x2_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_OPTIONS_CHANGED" />
+                <action android:name="com.fengkao.timetable.widget.ALARM_TICK" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_4x2" />
+        </receiver>
+
+        <!-- 4. 课表 4×4（1）今日纵览 -->
+        <receiver
+            android:name=".widget.WidgetSchedule4x4ListProvider"
+            android:exported="false"
+            android:label="@string/widget_4x4_list_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_OPTIONS_CHANGED" />
+                <action android:name="com.fengkao.timetable.widget.ALARM_TICK" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_4x4_list" />
+        </receiver>
+
+        <!-- 5. 课表 4×4（2）周览网格 -->
+        <receiver
+            android:name=".widget.WidgetSchedule4x4GridProvider"
+            android:exported="false"
+            android:label="@string/widget_4x4_grid_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_OPTIONS_CHANGED" />
+                <action android:name="com.fengkao.timetable.widget.ALARM_TICK" />
+                <action android:name="com.fengkao.timetable.widget.GRID_PREV" />
+                <action android:name="com.fengkao.timetable.widget.GRID_NEXT" />
+                <action android:name="com.fengkao.timetable.widget.GRID_UP" />
+                <action android:name="com.fengkao.timetable.widget.GRID_DOWN" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_4x4_grid" />
+        </receiver>
+
+        <!-- 6. 倒数日 2×2 -->
+        <receiver
+            android:name=".widget.WidgetCountdown2x2Provider"
+            android:exported="false"
+            android:label="@string/widget_countdown_2x2_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_OPTIONS_CHANGED" />
+                <action android:name="com.fengkao.timetable.widget.ALARM_TICK" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_countdown_2x2" />
+        </receiver>
+
+        <!-- 7. 倒数日 4×2 -->
+        <receiver
+            android:name=".widget.WidgetCountdown4x2Provider"
+            android:exported="false"
+            android:label="@string/widget_countdown_4x2_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_OPTIONS_CHANGED" />
+                <action android:name="com.fengkao.timetable.widget.ALARM_TICK" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_countdown_4x2" />
+        </receiver>
+    </application>
+</manifest>

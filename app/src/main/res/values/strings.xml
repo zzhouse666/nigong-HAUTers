@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">泥工</string>
+
+    <string name="widget_2x2_label">课表 2×2</string>
+    <string name="widget_2x2_description">下一节课、时间地点与明日预告，澎湃 OS 4 极微磨砂质感</string>
+
+    <string name="widget_actions_label">常用功能 4×2</string>
+    <string name="widget_actions_description">左侧今日课表，右侧直达学习通、空教室与身份码</string>
+
+    <string name="widget_4x2_label">课表 4×2</string>
+    <string name="widget_4x2_description">双行呈现近期课程、节次地点与明日课程预告</string>
+
+    <string name="widget_4x4_list_label">课表 4×4（今日纵览）</string>
+    <string name="widget_4x4_list_description">纵向一览当日最多四节课程与上课详情</string>
+
+    <string name="widget_4x4_grid_label">课表 4×4（周览网格）</string>
+    <string name="widget_4x4_grid_description">马卡龙网格周课表，支持切换半周与晚课节次</string>
+
+    <string name="widget_countdown_2x2_label">倒数日 2×2</string>
+    <string name="widget_countdown_2x2_description">聚焦置顶或最近重要日子，澎湃 OS 4 高对比卡片</string>
+
+    <string name="widget_countdown_4x2_label">倒数日 4×2</string>
+    <string name="widget_countdown_4x2_description">左侧主事件大卡 + 右侧近期倒数日清单</string>
+</resources>

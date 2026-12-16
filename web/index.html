@@ -1,0 +1,2119 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F5F5F7" id="metaThemeColor" />
+  <title>泥工 · 河南工业大学一站式学习生活校园助手</title>
+  <meta name="description" content="泥工 — 面向河南工业大学学生的原生 Android 校园课表与生活聚合应用：双渠道教务课表、校园地图导航、倒数日、学习通待办、五平台取件码、7 款磨砂玻璃桌面小部件。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20128%20128%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22ngBg%22%20cx%3D%2238%25%22%20cy%3D%2230%25%22%20r%3D%2275%25%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2329528E%22%2F%3E%3Cstop%20offset%3D%2260%25%22%20stop-color%3D%22%2317386A%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%230B1E3D%22%2F%3E%3C%2FradialGradient%3E%3ClinearGradient%20id%3D%22ngGold%22%20x1%3D%2220%25%22%20y1%3D%2210%25%22%20x2%3D%2280%25%22%20y2%3D%2295%25%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23FFF4B0%22%2F%3E%3Cstop%20offset%3D%2250%25%22%20stop-color%3D%22%23F7D065%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23E2A434%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Ccircle%20cx%3D%2264%22%20cy%3D%2264%22%20r%3D%2262%22%20fill%3D%22url%28%23ngBg%29%22%2F%3E%3Cpath%20fill%3D%22url%28%23ngGold%29%22%20d%3D%22M64%2031%20L85%2041%20L85%2045%20L93%2045%20L93%2049%20L95%2049%20L95%2053%20L92%2053%20L92%2085%20L95%2085%20L95%2090%20L76%2090%20L76%2085%20L79%2085%20L79%2062%20A15%2015%200%200%200%2049%2062%20L49%2085%20L52%2085%20L52%2090%20L33%2090%20L33%2085%20L36%2085%20L36%2053%20L33%2053%20L33%2049%20L35%2049%20L35%2045%20L43%2045%20L43%2041%20Z%20M64%2035%20L47%2043%20L47%2052%20A18%2018%200%200%201%2081%2052%20L81%2043%20Z%22%2F%3E%3Cpath%20fill%3D%22url%28%23ngGold%29%22%20d%3D%22M64%2056%20C66.5%2060%2066.5%2065%2064%2068%20C61.5%2065%2061.5%2060%2064%2056%20Z%22%2F%3E%3Cpath%20fill%3D%22url%28%23ngGold%29%22%20d%3D%22M64%2069%20C60%2066%2055%2066%2053%2069%20C56%2072%2061%2072%2064%2069%20Z%20M64%2069%20C68%2066%2073%2066%2075%2069%20C72%2072%2067%2072%2064%2069%20Z%22%2F%3E%3Cpath%20fill%3D%22url%28%23ngGold%29%22%20d%3D%22M64%2076%20C60%2073%2055%2073%2053%2076%20C56%2079%2061%2079%2064%2076%20Z%20M64%2076%20C68%2073%2073%2073%2075%2076%20C72%2079%2067%2079%2064%2076%20Z%22%2F%3E%3Cpath%20fill%3D%22url%28%23ngGold%29%22%20d%3D%22M64%2083%20C60%2080%2055%2080%2053%2083%20C56%2086%2061%2086%2064%2083%20Z%20M64%2083%20C68%2080%2073%2080%2075%2083%20C72%2086%2067%2086%2064%2083%20Z%22%2F%3E%3Crect%20x%3D%2262.8%22%20y%3D%2267%22%20width%3D%222.4%22%20height%3D%2223%22%20rx%3D%221.2%22%20fill%3D%22url%28%23ngGold%29%22%2F%3E%3C%2Fsvg%3E" />
+  <style>
+    :root {
+      --bg: #F5F5F7;
+      --bg-grad-1: rgba(23, 75, 142, 0.14);
+      --bg-grad-2: rgba(92, 164, 255, 0.14);
+      --bg-grad-3: rgba(16, 185, 129, 0.08);
+      --brand: #174B8E;
+      --brand-hover: #123D75;
+      --brand-soft: #E8EDF4;
+      --ink: #1D1D1F;
+      --ink-mid: rgba(60, 60, 67, 0.82);
+      --ink-gray: rgba(60, 60, 67, 0.56);
+      --glass-surface: rgba(255, 255, 255, 0.74);
+      --glass-elevated: rgba(255, 255, 255, 0.90);
+      --glass-control: rgba(255, 255, 255, 0.60);
+      --glass-border: rgba(255, 255, 255, 0.78);
+      --hairline: rgba(29, 29, 31, 0.08);
+      --shadow-glass: 0 18px 50px -16px rgba(23, 75, 142, 0.14), 0 4px 16px rgba(0, 0, 0, 0.04);
+      --rim-top: inset 0 1.5px 0 rgba(255, 255, 255, 0.95);
+      --phone-screen: #F5F5F7;
+      --phone-card: #FFFFFF;
+      --ok: #10B981;
+      --dy: #FE2C55;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0A0A0E;
+      --bg-grad-1: rgba(92, 164, 255, 0.18);
+      --bg-grad-2: rgba(23, 75, 142, 0.25);
+      --bg-grad-3: rgba(56, 189, 248, 0.08);
+      --brand: #5CA4FF;
+      --brand-hover: #79B5FF;
+      --brand-soft: #1A2D4A;
+      --ink: rgba(255, 255, 255, 0.96);
+      --ink-mid: rgba(235, 235, 245, 0.82);
+      --ink-gray: rgba(235, 235, 245, 0.58);
+      --glass-surface: rgba(28, 30, 38, 0.74);
+      --glass-elevated: rgba(38, 40, 50, 0.88);
+      --glass-control: rgba(42, 45, 58, 0.64);
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --hairline: rgba(255, 255, 255, 0.10);
+      --shadow-glass: 0 24px 60px -16px rgba(0, 0, 0, 0.65), 0 6px 20px rgba(0, 0, 0, 0.35);
+      --rim-top: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      --phone-screen: #0A0A0E;
+      --phone-card: #1C1C22;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei UI", "Segoe UI", sans-serif;
+      background-color: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+      overflow-x: hidden;
+      transition: background-color 0.35s ease, color 0.35s ease;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .ambient { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+    .orb { position: absolute; border-radius: 50%; filter: blur(90px); will-change: transform; animation: floatOrb 18s ease-in-out infinite alternate; }
+    .orb-1 { width: 560px; height: 560px; top: -160px; left: -120px; background: radial-gradient(circle, var(--bg-grad-1), transparent 70%); }
+    .orb-2 { width: 640px; height: 640px; top: 12%; right: -180px; background: radial-gradient(circle, var(--bg-grad-2), transparent 70%); animation-delay: -6s; }
+    .orb-3 { width: 480px; height: 480px; bottom: -140px; left: 26%; background: radial-gradient(circle, var(--bg-grad-3), transparent 70%); animation-delay: -11s; }
+    @keyframes floatOrb {
+      from { transform: translate3d(0, 0, 0) scale(1); }
+      to { transform: translate3d(32px, 26px, 0) scale(1.06); }
+    }
+
+    .container { max-width: 1180px; margin: 0 auto; padding: 0 22px; }
+
+    .liquid-card {
+      background: var(--glass-surface);
+      backdrop-filter: blur(26px) saturate(180%);
+      -webkit-backdrop-filter: blur(26px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow-glass), var(--rim-top);
+      border-radius: 26px;
+      transition: transform 0.28s cubic-bezier(.22,1,.36,1), box-shadow 0.28s ease, background-color 0.35s ease;
+    }
+
+    .inapp-banner {
+      display: none;
+      background: linear-gradient(90deg, var(--brand), #2A6CC4);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 10px 16px;
+      text-align: center;
+      position: relative;
+      z-index: 60;
+    }
+    .inapp-banner.show { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+    .inapp-banner button {
+      background: rgba(255,255,255,0.22);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.4);
+      border-radius: 999px;
+      padding: 3px 11px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* 顶部悬浮液态玻璃导航栏 */
+    .nav-wrap {
+      position: sticky;
+      top: 14px;
+      z-index: 50;
+      padding: 14px 22px 0;
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+    .navbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 9px 14px 9px 16px;
+      border-radius: 999px;
+      background: var(--glass-elevated);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.14), var(--rim-top);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.01em;
+      flex-shrink: 0;
+    }
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      display: block;
+      flex-shrink: 0;
+      border-radius: 50%;
+      box-shadow: 0 4px 10px rgba(23, 75, 142, 0.28);
+    }
+    .brand-tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--brand);
+      background: var(--brand-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .nav-links { display: flex; align-items: center; gap: 6px; }
+    .nav-links a {
+      text-decoration: none;
+      color: var(--ink-mid);
+      font-size: 13.5px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 999px;
+      transition: background 0.2s, color 0.2s;
+    }
+    .nav-links a:hover { background: var(--brand-soft); color: var(--brand); }
+    .nav-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .icon-btn {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--hairline);
+      background: var(--glass-control);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: transform 0.16s ease, border-color 0.2s ease;
+    }
+    .icon-btn:hover { transform: translateY(-1px); border-color: var(--brand); }
+    .nav-dl-btn {
+      height: 36px;
+      padding: 0 16px;
+      border-radius: 999px;
+      border: none;
+      background: var(--brand);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 6px 16px -4px rgba(23, 75, 142, 0.45);
+      transition: transform 0.16s ease, background 0.2s ease;
+    }
+    html[data-theme="dark"] .nav-dl-btn { color: #081222; }
+    .nav-dl-btn:hover { transform: translateY(-1px); background: var(--brand-hover); }
+
+    /* Hero */
+    .hero {
+      padding: 44px 0 34px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+      gap: 38px;
+      align-items: center;
+    }
+    .ver-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--glass-elevated);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--rim-top), 0 4px 12px rgba(0,0,0,0.04);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-mid);
+      margin-bottom: 18px;
+    }
+    .pulse-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .hero h1 {
+      font-size: clamp(32px, 4.3vw, 52px);
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      margin-bottom: 16px;
+    }
+    .hero h1 .accent {
+      background: linear-gradient(120deg, var(--brand), #3B82F6 60%, #10B981);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero-desc { font-size: 16px; color: var(--ink-mid); max-width: 540px; margin-bottom: 22px; }
+    .hero-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+    .chip { font-size: 12.5px; font-weight: 600; padding: 5px 12px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); }
+
+    .dl-panel { padding: 18px; border-radius: 24px; }
+    .dl-main-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+    .btn-primary {
+      flex: 1 1 230px;
+      min-height: 52px;
+      padding: 10px 20px;
+      border-radius: 16px;
+      border: none;
+      background: linear-gradient(135deg, var(--brand), #2563EB);
+      color: #fff;
+      font-size: 15.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 12px 26px -8px rgba(23, 75, 142, 0.52);
+      transition: transform 0.16s ease, box-shadow 0.2s ease;
+    }
+    html[data-theme="dark"] .btn-primary { color: #071326; }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 16px 32px -8px rgba(23, 75, 142, 0.62); }
+    .btn-sub { font-size: 11.5px; font-weight: 500; opacity: 0.88; }
+    .btn-secondary-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn-glass {
+      height: 44px;
+      padding: 0 14px;
+      border-radius: 14px;
+      border: 1px solid var(--hairline);
+      background: var(--glass-control);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s, border-color 0.2s, transform 0.15s;
+    }
+    .btn-glass:hover { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); transform: translateY(-1px); }
+    .btn-dy { border-color: rgba(254, 44, 85, 0.35); color: var(--ink); }
+    .btn-dy:hover { background: rgba(254, 44, 85, 0.12); border-color: var(--dy); color: #E11D48; }
+    html[data-theme="dark"] .btn-dy:hover { color: #FB7185; }
+
+    .mirror-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; font-size: 12px; color: var(--ink-gray); }
+    .mirror-speed-btn {
+      border: none;
+      background: var(--brand-soft);
+      color: var(--brand);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .mirror-speed-btn:disabled { opacity: 0.6; cursor: wait; }
+    .mirror-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 7px; }
+    .mirror-item {
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--hairline);
+      background: var(--glass-control);
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      transition: border-color 0.18s, background 0.18s, transform 0.14s;
+    }
+    .mirror-item:hover { transform: translateY(-1px); }
+    .mirror-item.active { border-color: var(--brand); background: var(--brand-soft); }
+    .mirror-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; }
+    .mirror-name { font-size: 12px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mirror-lat { font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: rgba(128,128,128,0.12); color: var(--ink-gray); flex-shrink: 0; }
+    .mirror-lat.fast { background: rgba(16,185,129,0.16); color: #059669; }
+    html[data-theme="dark"] .mirror-lat.fast { color: #34D399; }
+    .mirror-lat.mid { background: rgba(245,158,11,0.18); color: #D97706; }
+    .mirror-lat.fail { background: rgba(239,68,68,0.16); color: #DC2626; }
+    .mirror-sub { font-size: 11px; color: var(--ink-gray); }
+
+    /* 3D 视差 1:1 真机体验舱 */
+    .phone-stage { perspective: 1300px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .phone-tip { font-size: 12px; color: var(--ink-gray); }
+    .phone-chassis {
+      width: 334px;
+      height: 678px;
+      border-radius: 46px;
+      padding: 11px;
+      background: linear-gradient(145deg, #2B2F3B, #111319);
+      box-shadow: 0 36px 76px -18px rgba(10, 22, 48, 0.48), inset 0 0 0 1.5px rgba(255,255,255,0.16);
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.18s cubic-bezier(.22,1,.36,1);
+    }
+    .phone-glare {
+      position: absolute;
+      inset: 0;
+      border-radius: 46px;
+      pointer-events: none;
+      z-index: 15;
+      background: radial-gradient(circle at 30% 20%, rgba(255,255,255,0.15), transparent 52%);
+    }
+    .phone-screen {
+      width: 100%;
+      height: 100%;
+      border-radius: 36px;
+      background: var(--phone-screen);
+      color: var(--ink);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    .phone-status {
+      height: 36px;
+      padding: 10px 20px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .phone-island {
+      width: 78px; height: 20px; background: #000; border-radius: 999px;
+      position: absolute; left: 50%; top: 8px; transform: translateX(-50%);
+    }
+    .phone-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 12px 76px;
+      scrollbar-width: none;
+    }
+    .phone-body::-webkit-scrollbar { display: none; }
+    .phone-tab-pane { display: none; animation: fadePane 0.2s ease; }
+    .phone-tab-pane.active { display: block; }
+    @keyframes fadePane { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Tab 0: 真实课程页还原（ScheduleScreen.kt） */
+    .real-greet-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 2px 8px;
+    }
+    .real-greet-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .real-greet-emoji { font-size: 28px; line-height: 1; flex-shrink: 0; }
+    .real-greet-title { font-size: 17.5px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .real-greet-sub { font-size: 10.5px; color: var(--ink-gray); }
+    .real-plus-btn {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: var(--glass-elevated);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 3px 10px rgba(0,0,0,0.06), var(--rim-top);
+      color: var(--ink);
+      font-size: 18px; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; cursor: pointer;
+    }
+    .real-week-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .real-glass-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--glass-elevated);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 3px 10px rgba(0,0,0,0.06), var(--rim-top);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      flex-shrink: 0;
+    }
+    .real-term-txt {
+      flex: 1;
+      font-size: 10.5px;
+      color: var(--ink-gray);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .real-week-nav {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 6px; font-size: 10.5px; color: var(--ink-gray);
+    }
+    .real-week-nav button {
+      border: 1px solid var(--hairline); background: var(--phone-card); color: var(--ink-mid);
+      border-radius: 999px; padding: 2px 8px; font-size: 10.5px; cursor: pointer;
+    }
+    .real-cal-card {
+      display: none;
+      margin-bottom: 8px;
+      padding: 9px 11px;
+      border-radius: 14px;
+      background: var(--phone-card);
+      border: 1px solid var(--brand);
+      font-size: 11px;
+    }
+    .real-cal-card.open { display: block; }
+    .real-sched-sheet {
+      background: var(--phone-card);
+      border-radius: 18px 18px 10px 10px;
+      border: 1px solid var(--hairline);
+      padding: 7px 6px 8px;
+      display: grid;
+      grid-template-columns: 20px repeat(5, 1fr);
+      gap: 3.5px;
+    }
+    .r-day-hd { text-align: center; padding-bottom: 3px; line-height: 1.15; }
+    .r-day-hd b { display: block; font-size: 10.5px; color: var(--ink-mid); }
+    .r-day-hd span { display: block; font-size: 9px; color: var(--ink-gray); }
+    .r-day-hd.today b, .r-day-hd.today span { color: var(--brand); font-weight: 800; }
+    .r-sec {
+      font-size: 8.5px; color: var(--ink-gray);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 52px; line-height: 1.25;
+    }
+    .r-band {
+      grid-column: 1 / -1;
+      height: 4px;
+      border-radius: 4px;
+      background: var(--hairline);
+      margin: 1px 0;
+    }
+    .r-block {
+      border-radius: 8px;
+      padding: 4px 3.5px;
+      font-size: 9px;
+      line-height: 1.2;
+      font-weight: 700;
+      min-height: 52px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .r-block small { font-size: 8px; font-weight: 500; opacity: 0.9; display: block; }
+    .c-blue { background: #DDECFB; color: #1E4E8C; }
+    .c-mint { background: #D7F5E9; color: #166547; }
+    .c-amber { background: #FCEAD2; color: #8A4B08; }
+    .c-purple { background: #EBDDFB; color: #532688; }
+    .c-rose { background: #FCDCE4; color: #8C2142; }
+    html[data-theme="dark"] .c-blue { background: #213654; color: #C8E2FF; }
+    html[data-theme="dark"] .c-mint { background: #1A3D32; color: #B9F6DC; }
+    html[data-theme="dark"] .c-amber { background: #443118; color: #FCE1BA; }
+    html[data-theme="dark"] .c-purple { background: #33234D; color: #DFC8FF; }
+    html[data-theme="dark"] .c-rose { background: #462230; color: #FCC8D7; }
+
+    .p-back-today {
+      position: absolute;
+      left: 50%; bottom: 70px;
+      transform: translateX(-50%) scale(0.92);
+      opacity: 0; pointer-events: none;
+      padding: 6px 14px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.45);
+      background: var(--brand); color: #fff;
+      font-size: 11.5px; font-weight: 700;
+      box-shadow: 0 8px 18px rgba(23, 75, 142, 0.4);
+      cursor: pointer; z-index: 8;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    html[data-theme="dark"] .p-back-today { color: #071326; }
+    .p-back-today.show { opacity: 1; pointer-events: auto; transform: translateX(-50%) scale(1); }
+
+    /* 设置页风格页面（学习 / 生活 / 快递 / 我的） */
+    .r-page-hd {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 4px 2px 10px;
+    }
+    .r-page-title { font-size: 23px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+    .r-sec-lbl { font-size: 11px; font-weight: 600; color: var(--ink-gray); padding: 4px 4px 5px; }
+    .r-group {
+      background: var(--phone-card);
+      border-radius: 16px;
+      border: 1px solid var(--hairline);
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .r-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .r-row:last-child { border-bottom: none; }
+    .r-ico {
+      width: 26px; height: 26px; border-radius: 8px;
+      background: var(--brand-soft); color: var(--brand);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .r-ico svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .r-row-main { flex: 1; min-width: 0; }
+    .r-row-title { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+    .r-row-sub { font-size: 10.5px; color: var(--ink-gray); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .r-row-val { font-size: 11px; font-weight: 600; color: var(--brand); flex-shrink: 0; }
+    .r-chev { color: var(--ink-gray); font-size: 13px; flex-shrink: 0; }
+
+    /* 快递页分段条（快递 | 身份码） */
+    .r-seg {
+      display: grid; grid-template-columns: 1fr 1fr; padding: 3px;
+      border-radius: 999px;
+      background: var(--glass-elevated);
+      border: 1px solid var(--glass-border);
+      margin-bottom: 10px;
+    }
+    .r-seg button {
+      border: none; background: transparent; color: var(--ink-mid);
+      font-size: 12px; font-weight: 600; padding: 6px; border-radius: 999px; cursor: pointer;
+    }
+    .r-seg button.active { background: var(--phone-card); color: var(--brand); font-weight: 700; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    .r-pickup-code { font-size: 15px; font-weight: 800; color: var(--brand); letter-spacing: 0.02em; }
+
+    .r-avatar {
+      width: 42px; height: 42px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--brand), #3B82F6);
+      color: #fff; font-weight: 800; font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* 手机底栏：1:1 对应 课程 / 学习 / 生活 / 快递 / 我的 */
+    .p-bottom-bar {
+      position: absolute;
+      left: 10px; right: 10px; bottom: 10px;
+      height: 54px;
+      border-radius: 999px;
+      background: var(--glass-elevated);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.16), var(--rim-top);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 4px;
+      z-index: 10;
+    }
+    .p-pill-ind {
+      position: absolute;
+      top: 4px; left: 4px;
+      width: calc((100% - 8px) / 5);
+      height: calc(100% - 8px);
+      border-radius: 999px;
+      background: var(--brand-soft);
+      border: 1px solid rgba(255,255,255,0.45);
+      box-shadow: 0 2px 8px rgba(23, 75, 142, 0.14);
+      transition: transform 0.32s cubic-bezier(.25, 1.15, .4, 1);
+      z-index: 0;
+    }
+    .p-tab-btn {
+      position: relative; z-index: 1;
+      border: none; background: transparent;
+      color: var(--ink-gray);
+      font-size: 10px; font-weight: 600;
+      cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      transition: color 0.2s, transform 0.2s;
+    }
+    .p-tab-btn.active { color: var(--brand); transform: scale(1.04); font-weight: 700; }
+    .p-tab-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+    /* 通用 Section */
+    section { padding: 48px 0; }
+    .sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+    .sec-head h2 { font-size: clamp(24px, 3vw, 34px); font-weight: 800; letter-spacing: -0.02em; }
+    .sec-head p { color: var(--ink-mid); font-size: 14.5px; margin-top: 4px; }
+
+    .seg-switch {
+      display: inline-flex; padding: 4px; border-radius: 999px;
+      background: var(--glass-surface); border: 1px solid var(--glass-border); box-shadow: var(--rim-top); gap: 4px;
+    }
+    .seg-btn {
+      border: none; background: transparent; color: var(--ink-mid);
+      font-size: 12.5px; font-weight: 600; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+    }
+    .seg-btn.active { background: var(--brand); color: #fff; }
+    html[data-theme="dark"] .seg-btn.active { color: #071326; }
+
+    /* 5 款小部件画廊（还原真实 preview 设计） */
+    .widgets-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 18px; }
+    .wg-wrap { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .wg-span-6 { grid-column: span 6; }
+    .wg-span-4 { grid-column: span 4; }
+    .wg-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .wg-title { font-size: 15.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .wg-size { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--glass-control); color: var(--ink-mid); border: 1px solid var(--hairline); }
+    .wg-rec { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); }
+
+    .wallpaper-box {
+      border-radius: 20px;
+      padding: 14px;
+      background: linear-gradient(135deg, #D9E4F5 0%, #EAF0F9 55%, #DCE6F7 100%);
+      display: flex; align-items: center; justify-content: center;
+      min-height: 176px;
+    }
+    html[data-theme="dark"] .wallpaper-box {
+      background: linear-gradient(135deg, #0E1525 0%, #152136 55%, #0D1729 100%);
+    }
+    .wg-glass-card {
+      width: 100%;
+      border-radius: 22px;
+      padding: 13px;
+      background: rgba(247, 249, 253, 0.88);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 0 10px 26px rgba(23, 75, 142, 0.10);
+      color: #1D1D1F;
+    }
+    html[data-theme="dark"] .wg-glass-card {
+      background: rgba(28, 32, 44, 0.84);
+      border-color: rgba(255, 255, 255, 0.16);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      color: #F5F5F7;
+    }
+    .wg-hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11px; color: var(--ink-gray); margin-bottom: 9px; font-weight: 600;
+    }
+    .wg-hdr-left { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-mid); }
+    .wg-twin-icon { display: inline-flex; gap: 1.5px; align-items: center; }
+    .wg-twin-icon i { display: block; width: 4.5px; height: 10px; border-radius: 1.5px; background: #4F7DF3; }
+    .wg-twin-icon i:last-child { background: #7EA5FF; }
+
+    .wg-split-4x2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; align-items: stretch; }
+    .wg-sub-card {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(29,29,31,0.06);
+      border-radius: 16px;
+      padding: 11px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    html[data-theme="dark"] .wg-sub-card { background: rgba(40, 44, 58, 0.85); border-color: rgba(255,255,255,0.08); }
+    .wg-actions-4 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .wg-action-tile {
+      border-radius: 15px;
+      padding: 9px 6px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(29,29,31,0.06);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+      font-size: 11px; font-weight: 700; color: var(--ink);
+    }
+    html[data-theme="dark"] .wg-action-tile { background: rgba(40, 44, 58, 0.85); border-color: rgba(255,255,255,0.08); }
+    .wg-circle-badge {
+      width: 24px; height: 24px; border-radius: 50%;
+      background: #174B8E;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff;
+    }
+    .wg-circle-badge svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .wg-circle-badge.muted { background: #AEB6C4; }
+
+    .wg-row-item {
+      display: flex; align-items: center; gap: 9px;
+      padding: 8px 10px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(29,29,31,0.06);
+      margin-bottom: 6px;
+    }
+    html[data-theme="dark"] .wg-row-item { background: rgba(40, 44, 58, 0.85); border-color: rgba(255,255,255,0.08); }
+    .wg-row-item:last-child { margin-bottom: 0; }
+    .wg-row-empty {
+      height: 44px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(29,29,31,0.05);
+    }
+    html[data-theme="dark"] .wg-row-empty { background: rgba(40, 44, 58, 0.45); border-color: rgba(255,255,255,0.06); }
+    .wg-bar { width: 3.5px; height: 28px; border-radius: 99px; background: #2D6CDF; flex-shrink: 0; }
+    .wg-bar.green { background: #1CB59C; }
+    .wg-bar.amber { background: #F59E0B; }
+    .wg-bar.purple { background: #8B5CF6; }
+    .wg-dots { display: inline-flex; gap: 4px; align-items: center; margin-left: 6px; }
+    .wg-dots i { width: 5px; height: 5px; border-radius: 50%; display: block; }
+
+    /* Bento 特性 */
+    .bento-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .bento-item { padding: 22px; display: flex; flex-direction: column; gap: 10px; }
+    .bento-icon {
+      width: 44px; height: 44px; border-radius: 14px;
+      background: var(--brand-soft); color: var(--brand);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .bento-icon svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .bento-item h3 { font-size: 17px; font-weight: 700; }
+    .bento-item p { font-size: 13.5px; color: var(--ink-mid); }
+
+    /* 更新日志 + 抖音交流群 */
+    .community-grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 18px; align-items: stretch; }
+    .log-card, .dy-card { padding: 24px; }
+    .log-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 14px; font-size: 12.5px; color: var(--ink-gray); }
+    .log-list { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--ink-mid); }
+    .log-list li { padding-left: 16px; position: relative; }
+    .log-list li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--brand); position: absolute; left: 0; top: 9px; }
+    .p-tag { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); }
+    .dy-card { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; }
+    .dy-num-box {
+      padding: 12px 14px; border-radius: 16px;
+      background: var(--glass-control); border: 1px solid var(--hairline);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .dy-num { font-size: 20px; font-weight: 800; letter-spacing: 0.04em; color: var(--ink); }
+
+    footer { padding: 28px 0 46px; border-top: 1px solid var(--hairline); color: var(--ink-gray); font-size: 13px; }
+    .foot-links { display: flex; flex-wrap: wrap; gap: 18px; margin-bottom: 14px; }
+    .foot-links a { color: var(--ink-mid); text-decoration: none; font-weight: 600; }
+    .foot-links a:hover { color: var(--brand); text-decoration: underline; }
+    .disclaimer { font-size: 12.5px; line-height: 1.7; color: var(--ink-gray); max-width: 920px; }
+
+    /* 弹窗 */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(10, 12, 20, 0.56); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card { width: 100%; max-width: 380px; padding: 24px; text-align: center; position: relative; }
+    .qr-box { margin: 14px auto; padding: 14px; background: #FFFFFF; border-radius: 20px; display: inline-block; box-shadow: 0 10px 26px rgba(0,0,0,0.08); }
+    #qrCanvas { display: block; width: 224px; height: 224px; image-rendering: pixelated; }
+
+    .wx-overlay {
+      position: fixed; inset: 0; z-index: 120;
+      background: rgba(8, 12, 24, 0.86); backdrop-filter: blur(8px);
+      display: none; flex-direction: column; align-items: flex-end; padding: 20px 26px; color: #fff;
+    }
+    .wx-overlay.open { display: flex; }
+    .wx-arrow { font-size: 42px; line-height: 1; margin-right: 12px; animation: bounceArrow 1.2s ease-in-out infinite; }
+    @keyframes bounceArrow { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(4px, -8px); } }
+    .wx-panel {
+      align-self: center; margin-top: 32px; max-width: 360px;
+      background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.24);
+      border-radius: 22px; padding: 22px; text-align: center;
+    }
+
+    .toast {
+      position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(16px);
+      background: #1D1D1F; color: #fff; padding: 10px 18px; border-radius: 999px;
+      font-size: 13px; font-weight: 600; box-shadow: 0 12px 30px rgba(0,0,0,0.28);
+      opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 150;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 980px) {
+      .hero { grid-template-columns: 1fr; padding-top: 26px; }
+      .bento-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .community-grid { grid-template-columns: 1fr; }
+      .wg-span-6, .wg-span-4 { grid-column: span 12; }
+      .nav-links { display: none; }
+    }
+    @media (max-width: 560px) {
+      .bento-grid { grid-template-columns: 1fr; }
+      .phone-chassis { width: 310px; height: 632px; }
+      .nav-actions .hide-sm { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <div id="inappBanner" class="inapp-banner">
+    <span>检测到微信 / QQ 内置浏览器，建议点右上角「在浏览器中打开」直接下载 APK</span>
+    <button type="button" id="bannerCopyBtn">复制下载链接</button>
+  </div>
+
+  <!-- 顶部液态玻璃导航 -->
+  <div class="nav-wrap">
+    <nav class="navbar">
+      <a class="brand" href="#top">
+        <svg class="brand-logo" aria-label="泥工图标" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><radialGradient id="ngBg" cx="38%" cy="30%" r="75%"><stop offset="0%" stop-color="#29528E"/><stop offset="60%" stop-color="#17386A"/><stop offset="100%" stop-color="#0B1E3D"/></radialGradient><linearGradient id="ngGold" x1="20%" y1="10%" x2="80%" y2="95%"><stop offset="0%" stop-color="#FFF4B0"/><stop offset="50%" stop-color="#F7D065"/><stop offset="100%" stop-color="#E2A434"/></linearGradient></defs><circle cx="64" cy="64" r="62" fill="url(#ngBg)"/><path fill="url(#ngGold)" d="M64 31 L85 41 L85 45 L93 45 L93 49 L95 49 L95 53 L92 53 L92 85 L95 85 L95 90 L76 90 L76 85 L79 85 L79 62 A15 15 0 0 0 49 62 L49 85 L52 85 L52 90 L33 90 L33 85 L36 85 L36 53 L33 53 L33 49 L35 49 L35 45 L43 45 L43 41 Z M64 35 L47 43 L47 52 A18 18 0 0 1 81 52 L81 43 Z"/><path fill="url(#ngGold)" d="M64 56 C66.5 60 66.5 65 64 68 C61.5 65 61.5 60 64 56 Z"/><path fill="url(#ngGold)" d="M64 69 C60 66 55 66 53 69 C56 72 61 72 64 69 Z M64 69 C68 66 73 66 75 69 C72 72 67 72 64 69 Z"/><path fill="url(#ngGold)" d="M64 76 C60 73 55 73 53 76 C56 79 61 79 64 76 Z M64 76 C68 73 73 73 75 76 C72 79 67 79 64 76 Z"/><path fill="url(#ngGold)" d="M64 83 C60 80 55 80 53 83 C56 86 61 86 64 83 Z M64 83 C68 80 73 80 75 83 C72 86 67 86 64 83 Z"/><rect x="62.8" y="67" width="2.4" height="23" rx="1.2" fill="url(#ngGold)"/></svg>
+        <span>泥工</span>
+        <span class="brand-tag">HAUT</span>
+      </a>
+      <div class="nav-links">
+        <a href="#stage">真机交互</a>
+        <a href="#widgets">桌面小部件</a>
+        <a href="#features">核心能力</a>
+        <a href="#changelog">更新与交流群</a>
+      </div>
+      <div class="nav-actions">
+        <a class="icon-btn hide-sm" href="https://v.douyin.com/group/331574908381" target="_blank" rel="noopener noreferrer">抖音交流群</a>
+        <button class="icon-btn" type="button" id="themeToggle" aria-label="切换深浅色">
+          <span id="themeIcon">🌙</span><span class="hide-sm" id="themeLabel">深色</span>
+        </button>
+        <button class="nav-dl-btn" type="button" id="navDownloadBtn">立即下载</button>
+      </div>
+    </nav>
+  </div>
+
+  <main id="top" class="container">
+    <!-- Hero 双栏 -->
+    <section class="hero">
+      <div>
+        <div class="ver-badge">
+          <span class="pulse-dot"></span>
+          <span id="heroVerText">最新版本 V1.0.20 · 27.9 MB · 免费开源</span>
+        </div>
+        <h1>
+          把河工大的每一天，<br />
+          装进 <span class="accent">泥工APP</span>
+        </h1>
+        <p class="hero-desc">
+          专为河南工业大学打造的原生 Android 课表与校园助手。无需验证码直连正方教务与统一身份认证，汇聚学习通、校园地图导航、倒数日、宿舍电费、五平台快递取件码与 7 款磨砂玻璃桌面小部件。
+        </p>
+        <div class="hero-pills">
+          <span class="chip">正方教务 + 统一认证双通道</span>
+          <span class="chip">7 款磨砂玻璃桌面小部件</span>
+          <span class="chip">校园地图 · 倒数日 · 宿舍电费</span>
+          <span class="chip">零后台 · 零广告</span>
+        </div>
+
+        <div class="liquid-card dl-panel">
+          <div class="dl-main-row">
+            <button type="button" class="btn-primary" id="mainDownloadBtn">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>
+                <span id="dlBtnLabel">下载泥工 APK</span>
+                <span class="btn-sub" id="dlBtnSub" style="display:block;">V1.0.20 · cdn.gh-proxy.com 极速通道</span>
+              </span>
+            </button>
+            <div class="btn-secondary-group">
+              <button type="button" class="btn-glass" id="openQrBtn">扫码下载</button>
+              <button type="button" class="btn-glass" id="copyDlBtn">复制链接</button>
+              <a class="btn-glass btn-dy" href="https://v.douyin.com/group/331574908381" target="_blank" rel="noopener noreferrer">加入抖音群</a>
+            </div>
+          </div>
+
+          <div class="mirror-head">
+            <span>下载线路切换（默认与 App 内 <code>update.txt</code> 同源）</span>
+            <button type="button" class="mirror-speed-btn" id="speedTestBtn">⚡ 测速选最快线路</button>
+          </div>
+          <div class="mirror-list" id="mirrorList"></div>
+        </div>
+      </div>
+
+      <!-- 右侧：1:1 真实 App 结构模拟手机体验舱 -->
+      <div id="stage" class="phone-stage">
+        <div class="phone-tip">👆 按真实 App 页面 1:1 还原，点底栏体验 5 个模块</div>
+        <div class="phone-chassis" id="phoneChassis">
+          <div class="phone-glare" id="phoneGlare"></div>
+          <div class="phone-screen">
+            <div class="phone-status">
+              <span>08:30</span>
+              <div class="phone-island"></div>
+              <span>5G · 92%</span>
+            </div>
+
+            <div class="phone-body">
+              <!-- Tab 0: 课程（对照 ScheduleScreen.kt） -->
+              <div class="phone-tab-pane active" data-pane="0">
+                <div class="real-greet-row">
+                  <div class="real-greet-left">
+                    <div class="real-greet-emoji">🌞</div>
+                    <div style="min-width:0;">
+                      <div class="real-greet-title">上午好，同学。</div>
+                      <div class="real-greet-sub">晴 14°C · 莲花街校区</div>
+                    </div>
+                  </div>
+                  <button type="button" class="real-plus-btn" id="simPlusBtn" title="添加课程 / 刷新课表">+</button>
+                </div>
+
+                <div class="real-week-bar">
+                  <button type="button" class="real-glass-pill" id="simWeekBtn" style="min-width:74px;">本周</button>
+                  <div class="real-term-txt" id="simTermText">2026-2027 第1学期 · 第14周</div>
+                  <button type="button" class="real-glass-pill" id="simCalBtn">校历</button>
+                </div>
+
+                <div class="real-cal-card" id="simCalCard">
+                  <div style="font-weight:700;margin-bottom:3px;">📅 河南工业大学校历</div>
+                  <div style="color:var(--ink-mid);">拉取学校官网最新校历首图，支持单击全屏缩放查看。</div>
+                </div>
+
+                <div class="real-week-nav">
+                  <button type="button" id="prevWeekBtn">‹ 上周</button>
+                  <span>周一至周五（可设显示周末 / 晚课）</span>
+                  <button type="button" id="nextWeekBtn">下周 ›</button>
+                </div>
+
+                <div class="real-sched-sheet">
+                  <div></div>
+                  <div class="r-day-hd today"><b>一</b><span>7</span></div>
+                  <div class="r-day-hd"><b>二</b><span>8</span></div>
+                  <div class="r-day-hd"><b>三</b><span>9</span></div>
+                  <div class="r-day-hd"><b>四</b><span>10</span></div>
+                  <div class="r-day-hd"><b>五</b><span>11</span></div>
+
+                  <div class="r-sec"><span>1</span><span>2</span></div>
+                  <div class="r-block c-blue">高等数学<small>@3-217</small></div>
+                  <div></div>
+                  <div class="r-block c-mint">大学英语<small>@4-305</small></div>
+                  <div></div>
+                  <div class="r-block c-amber">线性代数<small>@2-108</small></div>
+
+                  <div class="r-sec"><span>3</span><span>4</span></div>
+                  <div></div>
+                  <div class="r-block c-purple">数据结构<small>@实204</small></div>
+                  <div></div>
+                  <div class="r-block c-blue">大学物理<small>@5-402</small></div>
+                  <div></div>
+
+                  <div class="r-band"></div>
+
+                  <div class="r-sec"><span>5</span><span>6</span></div>
+                  <div class="r-block c-mint">体育排球<small>@西操场</small></div>
+                  <div></div>
+                  <div class="r-block c-rose">概率统计<small>@3-312</small></div>
+                  <div></div>
+                  <div class="r-block c-purple">形势政策<small>@报告厅</small></div>
+
+                  <div class="r-band"></div>
+
+                  <div class="r-sec"><span>9</span><span>10</span></div>
+                  <div></div>
+                  <div class="r-block c-amber">市场营销<small>@4306</small></div>
+                  <div></div>
+                  <div></div>
+                  <div></div>
+                </div>
+              </div>
+
+              <!-- Tab 1: 学习（对照 AcademicHubScreen.kt） -->
+              <div class="phone-tab-pane" data-pane="1">
+                <div class="r-page-hd">
+                  <div class="r-page-title">学习</div>
+                  <span style="font-size:12px;color:var(--brand);font-weight:700;">↻ 刷新</span>
+                </div>
+                <div class="r-sec-lbl">学习通</div>
+                <div class="r-group">
+                  <div class="r-row">
+                    <div class="r-ico"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
+                    <div class="r-row-main">
+                      <div class="r-row-title">学习通未完成集合</div>
+                      <div class="r-row-sub">待交作业 2 项 · 考试 1 场 · 通知已同步</div>
+                    </div>
+                    <span class="r-row-val">3 项</span>
+                    <span class="r-chev">›</span>
+                  </div>
+                </div>
+                <div class="r-sec-lbl">教务查询</div>
+                <div class="r-group">
+                  <div class="r-row">
+                    <div class="r-ico"><svg viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg></div>
+                    <div class="r-row-main"><div class="r-row-title">空闲教室</div><div class="r-row-sub">按周次、节次与教学楼查自习教室</div></div>
+                    <span class="r-chev">›</span>
+                  </div>
+                  <div class="r-row">
+                    <div class="r-ico"><svg viewBox="0 0 24 24"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg></div>
+                    <div class="r-row-main"><div class="r-row-title">成绩查询</div><div class="r-row-sub">各学期成绩、绩点与学分</div></div>
+                    <span class="r-chev">›</span>
+                  </div>
+                  <div class="r-row">
+                    <div class="r-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+                    <div class="r-row-main"><div class="r-row-title">考试安排</div><div class="r-row-sub">考试时间、地点与座位号</div></div>
+                    <span class="r-chev">›</span>
+                  </div>
+                  <div class="r-row">
+                    <div class="r-ico"><svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></div>
+                    <div class="r-row-main"><div class="r-row-title">调课通知</div><div class="r-row-sub">调课、改课等教务通知</div></div>
+                    <span class="r-chev">›</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tab 2: 生活（对照 LifeHubScreen.kt） -->
+              <div class="phone-tab-pane" data-pane="2">
+                <div class="r-page-hd">
+                  <div class="r-page-title">生活</div>
+                </div>
+                <div class="r-sec-lbl">校内工具</div>
+                <div class="r-group">
+                  <div class="r-row">
+                    <div class="r-ico"><svg viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg></div>
+                    <div class="r-row-main">
+                      <div class="r-row-title">校园网自动认证</div>
+                      <div class="r-row-sub">前台守护自动认证 · 断网自动重连</div>
+                    </div>
+                    <span class="r-row-val" style="color:var(--ok);">已开启</span>
+                    <span class="r-chev">›</span>
+                  </div>
+                </div>
+                <div class="r-sec-lbl">更多服务</div>
+                <div class="r-group">
+                  <div class="r-row">
+                    <div class="r-row-main"><div class="r-row-sub" style="white-space:normal;">更多河工大校园生活小工具持续平铺接入中，欢迎进抖音交流群许愿功能。</div></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tab 3: 快递（对照 CampusScreen.kt） -->
+              <div class="phone-tab-pane" data-pane="3">
+                <div class="r-page-hd">
+                  <div class="r-page-title">快递</div>
+                  <div style="display:flex;gap:6px;">
+                    <span class="real-plus-btn" style="width:28px;height:28px;font-size:12px;">↻</span>
+                    <span class="real-plus-btn" style="width:28px;height:28px;font-size:12px;">⚙</span>
+                  </div>
+                </div>
+                <div class="r-seg" id="simCampusSeg">
+                  <button type="button" class="active" data-seg="0">快递</button>
+                  <button type="button" data-seg="1">身份码</button>
+                </div>
+                <div id="simPickupPane">
+                  <div class="r-group">
+                    <div class="r-row">
+                      <div class="r-row-main">
+                        <div class="r-row-title">中区菜鸟驿站 · 淘宝</div>
+                        <div class="r-row-sub">已入库待取 · 支持短信自动提取</div>
+                      </div>
+                      <span class="r-pickup-code">18-4-2056</span>
+                    </div>
+                    <div class="r-row">
+                      <div class="r-row-main">
+                        <div class="r-row-title">东区自提点 · 拼多多</div>
+                        <div class="r-row-sub">同步支持京东 / 顺丰 / 如意邻里</div>
+                      </div>
+                      <span class="r-pickup-code">3-12-89</span>
+                    </div>
+                  </div>
+                </div>
+                <div id="simIdCodePane" style="display:none;">
+                  <div class="r-group" style="padding:14px;text-align:center;">
+                    <div style="font-size:13px;font-weight:700;margin-bottom:8px;">菜鸟 / 驿站身份码</div>
+                    <div style="height:56px;border-radius:10px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 5px,var(--ink) 5px 8px,transparent 8px 10px);opacity:0.85;margin:0 auto 8px;max-width:210px;"></div>
+                    <div style="font-size:11px;color:var(--ink-gray);">亮码自动提升屏幕亮度，出驿站秒核销</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tab 4: 我的（对照 ProfileScreen.kt） -->
+              <div class="phone-tab-pane" data-pane="4">
+                <div class="r-page-hd"><div class="r-page-title">我的</div></div>
+                <div class="r-group">
+                  <div class="r-row">
+                    <div class="r-avatar">张</div>
+                    <div class="r-row-main">
+                      <div class="r-row-title" style="font-size:14.5px;font-weight:700;">张同学</div>
+                      <div class="r-row-sub">学号 2024********</div>
+                    </div>
+                    <span class="r-chev">›</span>
+                  </div>
+                </div>
+                <div class="r-sec-lbl">课程与同步</div>
+                <div class="r-group">
+                  <div class="r-row"><div class="r-row-main"><div class="r-row-title">课程表设置</div><div class="r-row-sub">学期、上课时间、显示设置</div></div><span class="r-chev">›</span></div>
+                  <div class="r-row"><div class="r-row-main"><div class="r-row-title">桌面小部件</div><div class="r-row-sub">常用功能与多尺寸液态玻璃课表小组件</div></div><span class="r-chev">›</span></div>
+                  <div class="r-row"><div class="r-row-main"><div class="r-row-title">同步与数据</div><div class="r-row-sub">教务同步、自动更新</div></div><span class="r-chev">›</span></div>
+                </div>
+                <div class="r-sec-lbl">账号与服务</div>
+                <div class="r-group">
+                  <div class="r-row"><div class="r-row-main"><div class="r-row-title">学习通账号</div><div class="r-row-sub">作业、考试提醒与课程通知</div></div><span class="r-row-val">已登录</span><span class="r-chev">›</span></div>
+                  <div class="r-row"><div class="r-row-main"><div class="r-row-title">快递账号</div><div class="r-row-sub">淘宝菜鸟、拼多多、京东、顺丰、如意邻里</div></div><span class="r-row-val">已登 3 个</span><span class="r-chev">›</span></div>
+                </div>
+              </div>
+            </div>
+
+            <button type="button" class="p-back-today" id="simBackTodayBtn">今 本周</button>
+
+            <!-- 底部悬浮 Apple 液态玻璃底栏（1:1 对照 MainScaffold.kt TabDefs） -->
+            <div class="p-bottom-bar" id="phoneBottomBar">
+              <div class="p-pill-ind" id="phonePill"></div>
+              <button type="button" class="p-tab-btn active" data-tab="0">
+                <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <span>课程</span>
+              </button>
+              <button type="button" class="p-tab-btn" data-tab="1">
+                <svg viewBox="0 0 24 24"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg>
+                <span>学习</span>
+              </button>
+              <button type="button" class="p-tab-btn" data-tab="2">
+                <svg viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg>
+                <span>生活</span>
+              </button>
+              <button type="button" class="p-tab-btn" data-tab="3">
+                <svg viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13" rx="2"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+                <span>快递</span>
+              </button>
+              <button type="button" class="p-tab-btn" data-tab="4">
+                <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <span>我的</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7 款磨砂玻璃桌面小部件画廊（还原真实 Android RemoteViews 设计） -->
+    <section id="widgets">
+      <div class="sec-head">
+        <div>
+          <h2>7 款磨砂玻璃桌面小部件</h2>
+          <p>与桌面壁纸自然融合；今日课程上完自动展示「明天课程预告」</p>
+        </div>
+        <div class="seg-switch" id="wgModeSwitch">
+          <button type="button" class="seg-btn active" data-wg-mode="today">今日有课</button>
+          <button type="button" class="seg-btn" data-wg-mode="tomorrow">今日上完 · 明天课程预告</button>
+        </div>
+      </div>
+
+      <div class="widgets-grid">
+        <!-- 1. 常用功能 4x2 -->
+        <div class="liquid-card wg-wrap wg-span-6">
+          <div class="wg-meta">
+            <div class="wg-title">常用功能 <span class="wg-size">4×2</span> <span class="wg-rec">推荐</span></div>
+          </div>
+          <div class="wallpaper-box">
+            <div class="wg-glass-card">
+              <div class="wg-split-4x2">
+                <div class="wg-sub-card">
+                  <div class="wg-hdr" style="margin-bottom:6px;">
+                    <span class="wg-hdr-left"><span class="wg-twin-icon"><i></i><i></i></span><span class="wg-day-lbl">今天 / 周四</span></span>
+                    <span>第5周</span>
+                  </div>
+                  <div>
+                    <div style="font-size:15px;font-weight:800;" class="wg-c1-name">大学英语</div>
+                    <div style="font-size:11.5px;color:var(--ink-gray);margin-top:4px;" class="wg-c1-time">08:00-09:40</div>
+                    <div style="font-size:11.5px;color:var(--ink-gray);" class="wg-c1-room">教三楼 3-217</div>
+                  </div>
+                  <div style="font-size:10.5px;color:var(--ink-gray);margin-top:10px;" class="wg-c1-left">其他 2 节课程</div>
+                </div>
+                <div class="wg-actions-4">
+                  <div class="wg-action-tile">
+                    <span class="wg-circle-badge"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+                    <span>学习通</span>
+                  </div>
+                  <div class="wg-action-tile">
+                    <span class="wg-circle-badge"><svg viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/></svg></span>
+                    <span>空教室</span>
+                  </div>
+                  <div class="wg-action-tile">
+                    <span class="wg-circle-badge"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><line x1="7" y1="10" x2="17" y2="10"/></svg></span>
+                    <span>身份码</span>
+                  </div>
+                  <div class="wg-action-tile" style="opacity:0.62;">
+                    <span class="wg-circle-badge muted"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/></svg></span>
+                    <span>敬请期待</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. 当日课表 4x2 -->
+        <div class="liquid-card wg-wrap wg-span-6">
+          <div class="wg-meta">
+            <div class="wg-title">当日课表（双行） <span class="wg-size">4×2</span> <span class="wg-rec">推荐</span></div>
+          </div>
+          <div class="wallpaper-box">
+            <div class="wg-glass-card">
+              <div class="wg-hdr">
+                <span class="wg-hdr-left"><span class="wg-twin-icon"><i></i><i></i></span><span class="wg-day-lbl">今天 / 星期四</span></span>
+                <span>第5周</span>
+              </div>
+              <div class="wg-row-item">
+                <span style="font-size:10.5px;color:var(--ink-gray);width:34px;line-height:1.25;" class="wg-c1-tshort">08:00<br>09:40</span>
+                <div class="wg-bar"></div>
+                <div>
+                  <div style="font-size:13.5px;font-weight:700;" class="wg-c1-name">大学英语</div>
+                  <div style="font-size:11px;color:var(--ink-gray);" class="wg-c1-meta">第1-2节 | 教三楼3-217 | 蔡老师</div>
+                </div>
+              </div>
+              <div id="wg4x2Slot2">
+                <div class="wg-row-item">
+                  <span style="font-size:10.5px;color:var(--ink-gray);width:34px;line-height:1.25;">10:00<br>11:40</span>
+                  <div class="wg-bar green"></div>
+                  <div>
+                    <div style="font-size:13.5px;font-weight:700;">高等数学</div>
+                    <div style="font-size:11px;color:var(--ink-gray);">第3-4节 | 教三楼4-317 | 王老师</div>
+                  </div>
+                </div>
+                <div style="font-size:10.5px;color:var(--ink-gray);margin-top:8px;display:flex;align-items:center;">
+                  <span>其他 2 节课程</span>
+                  <span class="wg-dots"><i style="background:#10B981;"></i><i style="background:#2D6CDF;"></i><i style="background:#F59E0B;"></i></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. 课表小方块 2x2 -->
+        <div class="liquid-card wg-wrap wg-span-4">
+          <div class="wg-meta">
+            <div class="wg-title">课表小方块 <span class="wg-size">2×2</span></div>
+          </div>
+          <div class="wallpaper-box">
+            <div class="wg-glass-card" style="max-width:210px;">
+              <div class="wg-hdr">
+                <span class="wg-hdr-left"><span class="wg-twin-icon"><i></i><i></i></span><span class="wg-day-lbl">今天 / 周四</span></span>
+                <span>第5周</span>
+              </div>
+              <div style="font-size:16px;font-weight:800;margin-bottom:6px;" class="wg-c1-name">大学英语</div>
+              <div style="font-size:12px;color:var(--ink-gray);margin-bottom:3px;" class="wg-c1-time">08:00-09:40</div>
+              <div style="font-size:12px;color:var(--ink-gray);margin-bottom:12px;" class="wg-c1-room">教三楼 3-217</div>
+              <div style="font-size:10.5px;color:var(--ink-gray);" class="wg-c1-left">其他 2 节课程</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. 今日纵览 4x4 -->
+        <div class="liquid-card wg-wrap wg-span-4">
+          <div class="wg-meta">
+            <div class="wg-title">今日课程纵览 <span class="wg-size">4×4</span></div>
+          </div>
+          <div class="wallpaper-box">
+            <div class="wg-glass-card">
+              <div class="wg-hdr">
+                <span class="wg-hdr-left"><span class="wg-twin-icon"><i></i><i></i></span><span class="wg-day-lbl">今天 / 星期四</span></span>
+                <span>第5周</span>
+              </div>
+              <div class="wg-row-item"><div class="wg-bar"></div><div><div style="font-size:12.5px;font-weight:700;" class="wg-c1-name">计算机科学导论</div><div style="font-size:10.5px;color:var(--ink-gray);" class="wg-c1-meta">第1-2节 | 教学楼 W-2</div></div></div>
+              <div class="wg-row-item"><div class="wg-bar purple"></div><div><div style="font-size:12.5px;font-weight:700;">数字逻辑</div><div style="font-size:10.5px;color:var(--ink-gray);">第3-4节 | 教学楼 H-10</div></div></div>
+              <div class="wg-row-item"><div class="wg-bar green"></div><div><div style="font-size:12.5px;font-weight:700;">高级语言程序设计</div><div style="font-size:10.5px;color:var(--ink-gray);">第5-6节 | 教学楼 A-4</div></div></div>
+              <div class="wg-row-item"><div class="wg-bar amber"></div><div><div style="font-size:12.5px;font-weight:700;">离散数学</div><div style="font-size:10.5px;color:var(--ink-gray);">第7-8节 | 教三楼 H-10</div></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. 周课表网格 4x4 -->
+        <div class="liquid-card wg-wrap wg-span-4">
+          <div class="wg-meta">
+            <div class="wg-title">周课表网格 <span class="wg-size">4×4</span></div>
+          </div>
+          <div class="wallpaper-box">
+            <div class="wg-glass-card">
+              <div class="wg-hdr">
+                <span class="wg-hdr-left"><span class="wg-twin-icon"><i></i><i></i></span><span>第5周</span></span>
+                <span id="wgGridPageLbl">周一 ~ 周四 · 1-8节</span>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;text-align:center;font-size:10px;font-weight:700;margin-bottom:8px;">
+                <div class="r-block c-blue" style="min-height:46px;">食品物性学<small>北312</small></div>
+                <div class="r-block c-amber" style="min-height:46px;">大学英语<small>中209</small></div>
+                <div class="r-block c-mint" style="min-height:46px;">数技<small>北312</small></div>
+                <div class="r-block c-purple" style="min-height:46px;">思想道德<small>北312</small></div>
+                <div class="r-block c-rose" style="min-height:46px;">物性学<small>北312</small></div>
+                <div class="r-block c-blue" style="min-height:46px;">英语听力<small>中209</small></div>
+                <div style="border-radius:8px;background:var(--hairline);min-height:46px;"></div>
+                <div class="r-block c-mint" style="min-height:46px;">高等数学<small>东105</small></div>
+              </div>
+              <div style="display:flex;justify-content:center;">
+                <button type="button" class="seg-btn" style="padding:2px 10px;background:var(--glass-control);" id="wgGridSwitchBtn">‹ ^ v › 切半周与晚课</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 核心能力 Bento 矩阵 -->
+    <section id="features">
+      <div class="sec-head">
+        <div>
+          <h2>为什么河工大同学用「泥工」？</h2>
+          <p>少切换几个 App，只留下真正高频、干净、无广告的日常效率</p>
+        </div>
+      </div>
+      <div class="bento-grid">
+        <div class="liquid-card bento-item">
+          <div class="bento-icon"><svg viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg></div>
+          <h3>双渠道免码登录</h3>
+          <p>兼容教务系统直连密码与学校统一身份认证平台，自动识别通道并持久化会话，后台刷新课表零打扰。</p>
+        </div>
+        <div class="liquid-card bento-item">
+          <div class="bento-icon"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
+          <h3>学习与教务聚合</h3>
+          <p>聚合学习通作业、考试与调课通知，一键筛查空教室、成绩绩点与考场座位号，不再翻多个平台。</p>
+        </div>
+        <div class="liquid-card bento-item">
+          <div class="bento-icon"><svg viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13" rx="2"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div>
+          <h3>五平台取件码 &amp; 校园网</h3>
+          <p>汇总淘宝菜鸟、拼多多、京东、顺丰、如意邻里包裹与驿站身份码，支持校园网自动守护认证。</p>
+        </div>
+        <div class="liquid-card bento-item">
+          <div class="bento-icon"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+          <h3>零后台 · 本地加密</h3>
+          <p>无任何自建后台服务器，账号凭据经 Android Keystore AES-GCM 加密存本机；内置更新强制同签名校验。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 更新日志 + 抖音交流群 -->
+    <section id="changelog">
+      <div class="community-grid">
+        <div class="liquid-card log-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <h2 style="font-size:22px;font-weight:800;">更新日志</h2>
+            <span class="p-tag" id="logSyncState">正在同步 GitHub Releases…</span>
+          </div>
+          <div class="log-meta">
+            <strong id="logTag" style="color:var(--ink);">V1.0.20</strong>
+            <span id="logDate">最新正式版</span>
+            <span id="logSize">27.9 MB</span>
+            <span>· 重要功能体验升级</span>
+          </div>
+          <ul class="log-list" id="logList">
+            <li>新增莲花街校园地图导航：支持校内教学楼、食堂、快递站、操场、宿舍、校门及生活服务搜索与校内步行导航，支持实时定位方向指示与正北/朝前视角自由切换</li>
+            <li>新增倒数日模块与 2×2 / 4×2 倒数日桌面小部件：支持公历/农历、正数/倒数、手动置顶大卡与荧光高亮；全局桌面小部件升级为澎湃 4 风格磨砂玻璃质感</li>
+            <li>新增宿舍电费查询：直查宿舍剩余电费、近 7 天用电趋势，支持自定义低余额提醒阈值</li>
+            <li>增强考试日程与课表体验：支持手动新增四六级/期末等考试并一键加入倒数日；新增课前提醒与通知栏常驻上课倒计时；课表天气固定为郑州市中原区；优化成绩单图片保存与教务页面排版</li>
+            <li>强化顺丰会话保活（15 分钟定时 + 闹钟唤醒 + 前台静默续期 + 自动记住手机号），修复学习通已提交「待批阅」考试误判与淘宝安全验证兼容问题，新增升级后新功能速览引导</li>
+          </ul>
+        </div>
+
+        <div class="liquid-card dy-card">
+          <div>
+            <span class="p-tag" style="background:rgba(254,44,85,0.14);color:#E11D48;">交流与反馈</span>
+            <h2 style="font-size:22px;font-weight:800;margin-top:10px;">加入泥工抖音交流群</h2>
+            <p style="font-size:13.5px;color:var(--ink-mid);margin-top:8px;">
+              抢先体验内测版、反馈机型兼容问题（比如小米/OPPO/vivo 小部件权限）、许愿你想要的校园小功能。
+            </p>
+          </div>
+          <div class="dy-num-box">
+            <div>
+              <div style="font-size:11px;color:var(--ink-gray);">抖音交流群号</div>
+              <div class="dy-num">331574908381</div>
+            </div>
+            <button type="button" class="btn-glass" id="copyDyBtn">复制群号</button>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <a class="btn-primary" style="text-decoration:none;min-height:46px;font-size:14.5px;" href="https://v.douyin.com/group/331574908381" target="_blank" rel="noopener noreferrer">
+              一键加入抖音交流群
+            </a>
+            <button type="button" class="btn-glass" id="openDyQrBtn" style="height:46px;">群二维码</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div class="foot-links">
+        <a href="https://github.com/zzhouse666/nigong-HAUTers" target="_blank" rel="noopener noreferrer">GitHub 开源仓库</a>
+        <a href="https://github.com/zzhouse666/nigong-HAUTers/releases" target="_blank" rel="noopener noreferrer">历史版本 Releases</a>
+        <a href="https://v.douyin.com/group/331574908381" target="_blank" rel="noopener noreferrer">抖音交流群（331574908381）</a>
+        <a href="mailto:zzhouse666@gmail.com">联系作者 zzhouse666@gmail.com</a>
+      </div>
+      <p class="disclaimer">
+        <strong>免责与使用说明：</strong>本应用由个人独立开发，仅用于学习 Android 开发、网络请求与校园课表交流，<strong>非河南工业大学官方产品</strong>，与学校任何部门无隶属或合作关系。泥工完全免费、无广告、无会员与任何收费服务；不设后台服务器，所有账号、课表与取件码信息均仅加密保存于使用者本人手机本地。若权利人或相关单位认为存在不妥，请联系 zzhouse666@gmail.com，收到后将立即停止分发并下架处理。
+      </p>
+    </footer>
+  </main>
+
+  <div class="modal-backdrop" id="qrModal">
+    <div class="liquid-card modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong style="font-size:17px;" id="qrModalTitle">手机扫码下载 APK</strong>
+        <button type="button" class="icon-btn" id="closeQrBtn" style="height:30px;padding:0 10px;">✕</button>
+      </div>
+      <div class="seg-switch" style="margin-bottom:6px;">
+        <button type="button" class="seg-btn active" id="qrTabApk">下载安装包</button>
+        <button type="button" class="seg-btn" id="qrTabDy">抖音交流群</button>
+      </div>
+      <div class="qr-box">
+        <canvas id="qrCanvas" width="224" height="224"></canvas>
+      </div>
+      <div style="font-size:12px;color:var(--ink-mid);margin-bottom:12px;word-break:break-all;" id="qrSubText"></div>
+      <div style="display:flex;gap:8px;justify-content:center;">
+        <button type="button" class="btn-glass" id="qrCopyBtn">复制此链接</button>
+        <a class="nav-dl-btn" id="qrOpenBtn" href="#" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">直接打开</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="wx-overlay" id="wxOverlay">
+    <div class="wx-arrow">↗</div>
+    <div class="wx-panel">
+      <div style="font-size:18px;font-weight:800;margin-bottom:10px;">请在系统浏览器中打开下载</div>
+      <p style="font-size:13.5px;line-height:1.7;opacity:0.9;margin-bottom:16px;">
+        微信 / QQ 内置浏览器会拦截 Android 安装包（.apk）下载。<br />
+        请点击右上角 <strong>「···」</strong> → 选择 <strong>「在浏览器中打开」</strong>，或直接复制下方链接到浏览器下载：
+      </p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <button type="button" class="btn-primary" id="wxCopyBtn" style="min-height:42px;flex:0 1 auto;padding:0 18px;">复制当前高速下载链接</button>
+        <button type="button" class="btn-glass" id="wxCloseBtn" style="color:#fff;border-color:rgba(255,255,255,0.4);">知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var RAW_APK_URL = "https://github.com/zzhouse666/nigong-HAUTers/releases/download/V1.0.20/nigong.apk";
+      var DOUYIN_GROUP_URL = "https://v.douyin.com/group/331574908381";
+      var DOUYIN_GROUP_NUM = "331574908381";
+      var GITHUB_API_URL = "https://api.github.com/repos/zzhouse666/nigong-HAUTers/releases/latest";
+
+      var MIRRORS = [
+        { id: "cdn", name: "cdn.gh-proxy.com", note: "CDN 主线 · 与 update.txt 同源", url: "https://cdn.gh-proxy.com/" + RAW_APK_URL },
+        { id: "edgeone", name: "edgeone.gh-proxy.com", note: "EdgeOne 亚太加速", url: "https://edgeone.gh-proxy.com/" + RAW_APK_URL },
+        { id: "org", name: "gh-proxy.org", note: "多线备用代理", url: "https://gh-proxy.org/" + RAW_APK_URL },
+        { id: "ghfast", name: "ghfast.top", note: "国内备用节点", url: "https://ghfast.top/" + RAW_APK_URL },
+        { id: "origin", name: "github.com", note: "GitHub 官方直连", url: RAW_APK_URL }
+      ];
+
+      var selectedMirror = MIRRORS[0];
+      var latestVersionTag = "V1.0.20";
+      var latestApkSizeText = "27.9 MB";
+      var mirrorResults = {};
+      var qrMode = "apk";
+
+      function showToast(msg) {
+        var el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(function () { el.classList.remove("show"); }, 2200);
+      }
+
+      function copyText(text, label) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            showToast((label || "内容") + "已复制到剪贴板");
+          }).catch(function () { fallbackCopy(text, label); });
+        } else {
+          fallbackCopy(text, label);
+        }
+      }
+
+      function fallbackCopy(text, label) {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast((label || "内容") + "已复制到剪贴板");
+        } catch (e) {
+          showToast("请长按链接手动复制");
+        }
+        document.body.removeChild(ta);
+      }
+
+      function isInAppBrowser() {
+        var ua = navigator.userAgent || "";
+        return /MicroMessenger|MQQBrowser|\bQQ\/|QZone/i.test(ua);
+      }
+
+      // ---------- 深浅色主题 ----------
+      var htmlEl = document.documentElement;
+      function applyTheme(dark) {
+        htmlEl.setAttribute("data-theme", dark ? "dark" : "light");
+        document.getElementById("themeIcon").textContent = dark ? "☀️" : "🌙";
+        document.getElementById("themeLabel").textContent = dark ? "浅色" : "深色";
+        document.getElementById("metaThemeColor").setAttribute("content", dark ? "#0A0A0E" : "#F5F5F7");
+        try { localStorage.setItem("nigong_web_theme", dark ? "dark" : "light"); } catch (e) {}
+      }
+      (function initTheme() {
+        var saved = null;
+        try { saved = localStorage.getItem("nigong_web_theme"); } catch (e) {}
+        var preferDark = saved ? saved === "dark" : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        applyTheme(preferDark);
+        document.getElementById("themeToggle").addEventListener("click", function () {
+          applyTheme(htmlEl.getAttribute("data-theme") !== "dark");
+        });
+      })();
+
+      // ---------- 镜像渲染与测速 ----------
+      function updateDownloadLabels() {
+        document.getElementById("heroVerText").textContent = "最新版本 " + latestVersionTag + " · " + latestApkSizeText + " · 免费开源";
+        document.getElementById("dlBtnSub").textContent = latestVersionTag + " · " + selectedMirror.name + " 通道";
+        if (document.getElementById("qrModal").classList.contains("open") && qrMode === "apk") {
+          renderQrModal();
+        }
+      }
+
+      function renderMirrors() {
+        var wrap = document.getElementById("mirrorList");
+        wrap.innerHTML = "";
+        MIRRORS.forEach(function (m) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "mirror-item" + (m.id === selectedMirror.id ? " active" : "");
+          var res = mirrorResults[m.id];
+          var latClass = "mirror-lat";
+          var latText = "点击选用";
+          if (res) {
+            if (res.ok) {
+              latText = res.ms + "ms";
+              latClass += res.ms < 1200 ? " fast" : " mid";
+            } else {
+              latText = "超时";
+              latClass += " fail";
+            }
+          }
+          btn.innerHTML =
+            '<div class="mirror-top"><span class="mirror-name">' + m.name + '</span><span class="' + latClass + '">' + latText + '</span></div>' +
+            '<div class="mirror-sub">' + m.note + '</div>';
+          btn.addEventListener("click", function () {
+            selectedMirror = m;
+            renderMirrors();
+            updateDownloadLabels();
+            showToast("已切换至 " + m.name);
+          });
+          wrap.appendChild(btn);
+        });
+      }
+
+      async function probeMirror(m) {
+        var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 4000) : null;
+        var t0 = performance.now ? performance.now() : Date.now();
+        try {
+          await fetch(m.url + "?_t=" + Date.now(), {
+            method: "HEAD",
+            mode: "no-cors",
+            cache: "no-store",
+            signal: ctrl ? ctrl.signal : undefined
+          });
+          var ms = Math.max(1, Math.round((performance.now ? performance.now() : Date.now()) - t0));
+          return { ok: true, ms: ms };
+        } catch (e) {
+          return { ok: false, ms: 99999 };
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
+      }
+
+      document.getElementById("speedTestBtn").addEventListener("click", async function () {
+        var btn = this;
+        btn.disabled = true;
+        btn.textContent = "⏳ 测速中…";
+        var jobs = MIRRORS.map(async function (m) {
+          mirrorResults[m.id] = await probeMirror(m);
+        });
+        await Promise.all(jobs);
+        var best = null;
+        MIRRORS.forEach(function (m) {
+          var r = mirrorResults[m.id];
+          if (r && r.ok && (!best || r.ms < mirrorResults[best.id].ms)) {
+            best = m;
+          }
+        });
+        if (best) {
+          selectedMirror = best;
+          showToast("测速完成，已自动选用最快线路 " + best.name + "（" + mirrorResults[best.id].ms + "ms）");
+        } else {
+          showToast("当前网络暂无法测速，保留默认推荐主线");
+        }
+        renderMirrors();
+        updateDownloadLabels();
+        btn.disabled = false;
+        btn.textContent = "⚡ 测速选最快线路";
+      });
+
+      function triggerDownload() {
+        if (isInAppBrowser()) {
+          document.getElementById("wxOverlay").classList.add("open");
+          return;
+        }
+        var a = document.createElement("a");
+        a.href = selectedMirror.url;
+        a.download = "nigong.apk";
+        a.rel = "noopener noreferrer";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showToast("正在通过 " + selectedMirror.name + " 下载安装包…");
+      }
+
+      if (isInAppBrowser()) {
+        document.getElementById("inappBanner").classList.add("show");
+      }
+      document.getElementById("bannerCopyBtn").addEventListener("click", function () { copyText(selectedMirror.url, "下载链接"); });
+      document.getElementById("mainDownloadBtn").addEventListener("click", triggerDownload);
+      document.getElementById("navDownloadBtn").addEventListener("click", triggerDownload);
+      document.getElementById("copyDlBtn").addEventListener("click", function () { copyText(selectedMirror.url, "下载链接"); });
+      document.getElementById("copyDyBtn").addEventListener("click", function () { copyText(DOUYIN_GROUP_NUM, "抖音群号 " + DOUYIN_GROUP_NUM); });
+      document.getElementById("wxCopyBtn").addEventListener("click", function () { copyText(selectedMirror.url, "高速下载链接"); });
+      document.getElementById("wxCloseBtn").addEventListener("click", function () { document.getElementById("wxOverlay").classList.remove("open"); });
+
+      // ---------- 动态拉取 GitHub Releases API ----------
+      (async function fetchLatestRelease() {
+        var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 5000) : null;
+        try {
+          var res = await fetch(GITHUB_API_URL, {
+            headers: { "Accept": "application/vnd.github+json" },
+            signal: ctrl ? ctrl.signal : undefined
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          var data = await res.json();
+          if (data && data.tag_name) {
+            latestVersionTag = data.tag_name;
+            document.getElementById("logTag").textContent = data.tag_name;
+            RAW_APK_URL = "https://github.com/zzhouse666/nigong-HAUTers/releases/download/" + data.tag_name + "/nigong.apk";
+            MIRRORS[0].url = "https://cdn.gh-proxy.com/" + RAW_APK_URL;
+            MIRRORS[1].url = "https://edgeone.gh-proxy.com/" + RAW_APK_URL;
+            MIRRORS[2].url = "https://gh-proxy.org/" + RAW_APK_URL;
+            MIRRORS[3].url = "https://ghfast.top/" + RAW_APK_URL;
+            MIRRORS[4].url = RAW_APK_URL;
+            renderMirrors();
+          }
+          if (data && data.published_at) {
+            document.getElementById("logDate").textContent = "发布于 " + data.published_at.slice(0, 10);
+          }
+          var apkAsset = (data.assets || []).find(function (a) { return a.name === "nigong.apk"; }) || (data.assets || [])[0];
+          if (apkAsset && apkAsset.size) {
+            latestApkSizeText = (apkAsset.size / (1024 * 1024)).toFixed(1) + " MB";
+            document.getElementById("logSize").textContent = latestApkSizeText;
+          }
+          if (data && data.body) {
+            var lines = data.body.split(/\r?\n/).map(function (l) { return l.replace(/^[·\-*]\s*/, "").trim(); }).filter(Boolean);
+            if (lines.length) {
+              var ul = document.getElementById("logList");
+              ul.innerHTML = "";
+              lines.forEach(function (line) {
+                var li = document.createElement("li");
+                li.textContent = line;
+                ul.appendChild(li);
+              });
+            }
+          }
+          document.getElementById("logSyncState").textContent = "已实时同步 GitHub Releases";
+          updateDownloadLabels();
+        } catch (e) {
+          document.getElementById("logSyncState").textContent = "离线内置版本 · 1.0.20";
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
+      })();
+
+      // ---------- 3D 视差模拟手机与真实 5 Tab 交互 ----------
+      var chassis = document.getElementById("phoneChassis");
+      var glare = document.getElementById("phoneGlare");
+      if (chassis) {
+        chassis.addEventListener("mousemove", function (e) {
+          var rect = chassis.getBoundingClientRect();
+          var rx = (e.clientX - rect.left) / rect.width - 0.5;
+          var ry = (e.clientY - rect.top) / rect.height - 0.5;
+          chassis.style.transform = "rotateY(" + (rx * 13).toFixed(2) + "deg) rotateX(" + (-ry * 11).toFixed(2) + "deg)";
+          glare.style.background = "radial-gradient(circle at " + ((rx + 0.5) * 100).toFixed(0) + "% " + ((ry + 0.5) * 100).toFixed(0) + "%, rgba(255,255,255,0.20), transparent 55%)";
+        });
+        chassis.addEventListener("mouseleave", function () {
+          chassis.style.transform = "rotateY(0deg) rotateX(0deg)";
+          glare.style.background = "radial-gradient(circle at 30% 20%, rgba(255,255,255,0.15), transparent 52%)";
+        });
+      }
+
+      var phonePill = document.getElementById("phonePill");
+      var tabBtns = document.querySelectorAll(".p-tab-btn");
+      var panes = document.querySelectorAll(".phone-tab-pane");
+      var currentWeek = 14;
+      var simWeek = 14;
+      var activePhoneTab = 0;
+
+      function syncWeekUi() {
+        var btn = document.getElementById("simWeekBtn");
+        var termTxt = document.getElementById("simTermText");
+        var back = document.getElementById("simBackTodayBtn");
+        var isCur = simWeek === currentWeek;
+        btn.textContent = isCur ? "本周" : ("第 " + simWeek + " 周");
+        termTxt.textContent = isCur ? ("2026-2027 第1学期 · 第" + simWeek + "周") : "2026-2027 第1学期";
+        if (activePhoneTab === 0 && !isCur) {
+          back.classList.add("show");
+        } else {
+          back.classList.remove("show");
+        }
+      }
+
+      tabBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var idx = parseInt(btn.getAttribute("data-tab"), 10);
+          activePhoneTab = idx;
+          phonePill.style.transform = "translateX(" + (idx * 100) + "%)";
+          tabBtns.forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          panes.forEach(function (p) {
+            p.classList.toggle("active", parseInt(p.getAttribute("data-pane"), 10) === idx);
+          });
+          syncWeekUi();
+        });
+      });
+
+      document.getElementById("prevWeekBtn").addEventListener("click", function () {
+        if (simWeek > 1) simWeek -= 1;
+        syncWeekUi();
+      });
+      document.getElementById("nextWeekBtn").addEventListener("click", function () {
+        if (simWeek < 20) simWeek += 1;
+        syncWeekUi();
+      });
+      document.getElementById("simWeekBtn").addEventListener("click", function () {
+        simWeek = simWeek === currentWeek ? currentWeek + 1 : currentWeek;
+        syncWeekUi();
+      });
+      document.getElementById("simBackTodayBtn").addEventListener("click", function () {
+        simWeek = currentWeek;
+        syncWeekUi();
+      });
+      document.getElementById("simCalBtn").addEventListener("click", function () {
+        document.getElementById("simCalCard").classList.toggle("open");
+      });
+      document.getElementById("simPlusBtn").addEventListener("click", function () {
+        showToast("真实 App 中可从此处「手动画布排课 / 刷新课表 / 导出」");
+      });
+
+      // 快递页内分段切换（快递 | 身份码）
+      document.querySelectorAll("#simCampusSeg button").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll("#simCampusSeg button").forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          var seg = btn.getAttribute("data-seg");
+          document.getElementById("simPickupPane").style.display = seg === "0" ? "block" : "none";
+          document.getElementById("simIdCodePane").style.display = seg === "1" ? "block" : "none";
+        });
+      });
+
+      // ---------- 小部件画廊切换（还原真实 今日有课 / 明天课程预告） ----------
+      var wg4x2NormalHtml = document.getElementById("wg4x2Slot2").innerHTML;
+      document.querySelectorAll("#wgModeSwitch .seg-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll("#wgModeSwitch .seg-btn").forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          var tom = btn.getAttribute("data-wg-mode") === "tomorrow";
+          document.querySelectorAll(".wg-day-lbl").forEach(function (el) {
+            el.textContent = tom ? "明天课程预告 / 周五" : "今天 / 星期四";
+          });
+          document.querySelectorAll(".wg-c1-name").forEach(function (el) {
+            el.textContent = tom ? "市场营销学" : "大学英语";
+          });
+          document.querySelectorAll(".wg-c1-time").forEach(function (el) {
+            el.textContent = tom ? "19:30-21:05" : "08:00-09:40";
+          });
+          document.querySelectorAll(".wg-c1-room").forEach(function (el) {
+            el.textContent = tom ? "4306 教室" : "教三楼 3-217";
+          });
+          document.querySelectorAll(".wg-c1-left").forEach(function (el) {
+            el.textContent = tom ? "明日第9-10节" : "其他 2 节课程";
+          });
+          document.querySelectorAll(".wg-c1-meta").forEach(function (el) {
+            el.textContent = tom ? "第9-10节 | 4306 | 夏冰" : "第1-2节 | 教三楼3-217 | 蔡老师";
+          });
+          document.querySelectorAll(".wg-c1-tshort").forEach(function (el) {
+            el.innerHTML = tom ? "19:30<br>21:05" : "08:00<br>09:40";
+          });
+          var slot2 = document.getElementById("wg4x2Slot2");
+          if (slot2) {
+            slot2.innerHTML = tom ? '<div class="wg-row-empty"></div>' : wg4x2NormalHtml;
+          }
+        });
+      });
+
+      var gridIdx = 0;
+      var gridLabels = ["周一 ~ 周四 · 1-8节", "周五 ~ 周日 · 1-8节", "周一 ~ 周四 · 9-10晚课"];
+      document.getElementById("wgGridSwitchBtn").addEventListener("click", function () {
+        gridIdx = (gridIdx + 1) % gridLabels.length;
+        document.getElementById("wgGridPageLbl").textContent = gridLabels[gridIdx];
+      });
+
+      // ---------- 离线 QR Code 生成器（Byte 模式 + RS 纠错，支持 Version 1-14） ----------
+      var QRUtil = (function () {
+        var EXP = new Array(256), LOG = new Array(256);
+        for (var i = 0; i < 8; i++) EXP[i] = 1 << i;
+        for (var i = 8; i < 256; i++) EXP[i] = EXP[i - 4] ^ EXP[i - 5] ^ EXP[i - 6] ^ EXP[i - 8];
+        for (var i = 0; i < 255; i++) LOG[EXP[i]] = i;
+        function gexp(n) { while (n < 0) n += 255; while (n >= 256) n -= 255; return EXP[n]; }
+        function glog(n) { if (n < 1) throw new Error("glog"); return LOG[n]; }
+        function Poly(num, shift) {
+          var offset = 0;
+          while (offset < num.length && num[offset] === 0) offset++;
+          this.num = new Array(num.length - offset + shift);
+          for (var i = 0; i < num.length - offset; i++) this.num[i] = num[i + offset];
+          for (var j = num.length - offset; j < this.num.length; j++) this.num[j] = 0;
+        }
+        Poly.prototype.mod = function (e) {
+          if (this.num.length - e.num.length < 0) return this;
+          var ratio = glog(this.num[0]) - glog(e.num[0]);
+          var num = this.num.slice();
+          for (var i = 0; i < e.num.length; i++) num[i] ^= gexp(glog(e.num[i]) + ratio);
+          return new Poly(num, 0).mod(e);
+        };
+        Poly.prototype.mul = function (e) {
+          var num = new Array(this.num.length + e.num.length - 1).fill(0);
+          for (var i = 0; i < this.num.length; i++) {
+            for (var j = 0; j < e.num.length; j++) {
+              num[i + j] ^= gexp(glog(this.num[i]) + glog(e.num[j]));
+            }
+          }
+          return new Poly(num, 0);
+        };
+        function ecPoly(len) {
+          var a = new Poly([1], 0);
+          for (var i = 0; i < len; i++) a = a.mul(new Poly([1, gexp(i)], 0));
+          return a;
+        }
+
+        var RS_L = [
+          [1, 26, 19],
+          [1, 44, 34],
+          [1, 70, 55],
+          [1, 100, 80],
+          [1, 134, 108],
+          [2, 86, 68],
+          [2, 98, 78],
+          [2, 121, 97],
+          [2, 146, 116],
+          [2, 86, 68, 2, 87, 69],
+          [4, 101, 81],
+          [2, 116, 92, 2, 117, 93],
+          [4, 133, 107],
+          [3, 145, 115, 1, 146, 116]
+        ];
+        var ALIGN = [
+          [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34],
+          [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50],
+          [6, 30, 54], [6, 32, 58], [6, 34, 62], [6, 26, 46, 66]
+        ];
+
+        function bchDigit(d) { var digit = 0; while (d !== 0) { digit++; d >>>= 1; } return digit; }
+        function bchTypeInfo(data) {
+          var d = data << 10;
+          while (bchDigit(d) - bchDigit(1335) >= 0) d ^= (1335 << (bchDigit(d) - bchDigit(1335)));
+          return ((data << 10) | d) ^ 21522;
+        }
+        function bchTypeNumber(data) {
+          var d = data << 12;
+          while (bchDigit(d) - bchDigit(7973) >= 0) d ^= (7973 << (bchDigit(d) - bchDigit(7973)));
+          return (data << 12) | d;
+        }
+
+        function getBlocks(typeNum) {
+          var spec = RS_L[typeNum - 1];
+          var list = [];
+          for (var i = 0; i < spec.length; i += 3) {
+            for (var c = 0; c < spec[i]; c++) list.push({ total: spec[i + 1], data: spec[i + 2] });
+          }
+          return list;
+        }
+
+        function makeQr(text) {
+          var bytes = Array.from(new TextEncoder().encode(text));
+          var typeNum = 1;
+          while (typeNum <= RS_L.length) {
+            var cap = getBlocks(typeNum).reduce(function (s, b) { return s + b.data; }, 0);
+            var hdrBits = 4 + (typeNum < 10 ? 8 : 16);
+            if (hdrBits + bytes.length * 8 <= cap * 8) break;
+            typeNum++;
+          }
+          if (typeNum > RS_L.length) throw new Error("URL too long for QR");
+
+          var blocks = getBlocks(typeNum);
+          var totalDataBytes = blocks.reduce(function (s, b) { return s + b.data; }, 0);
+          var bits = [];
+          function pushBits(v, len) { for (var i = len - 1; i >= 0; i--) bits.push((v >>> i) & 1); }
+          pushBits(4, 4);
+          pushBits(bytes.length, typeNum < 10 ? 8 : 16);
+          bytes.forEach(function (b) { pushBits(b, 8); });
+          if (bits.length + 4 <= totalDataBytes * 8) pushBits(0, 4);
+          while (bits.length % 8 !== 0) bits.push(0);
+          var padBytes = [0xEC, 0x11], pi = 0;
+          while (bits.length < totalDataBytes * 8) { pushBits(padBytes[pi % 2], 8); pi++; }
+
+          var dataBytes = [];
+          for (var i = 0; i < bits.length; i += 8) {
+            var val = 0;
+            for (var j = 0; j < 8; j++) val = (val << 1) | bits[i + j];
+            dataBytes.push(val);
+          }
+
+          var offset = 0, maxDc = 0, maxEc = 0;
+          var dcdata = [], ecdata = [];
+          blocks.forEach(function (b) {
+            var dc = dataBytes.slice(offset, offset + b.data);
+            offset += b.data;
+            maxDc = Math.max(maxDc, dc.length);
+            var ecCount = b.total - b.data;
+            maxEc = Math.max(maxEc, ecCount);
+            var rawPoly = new Poly(dc, ecCount);
+            var modPoly = rawPoly.mod(ecPoly(ecCount));
+            var ec = new Array(ecCount);
+            for (var k = 0; k < ecCount; k++) {
+              var idx = k + modPoly.num.length - ecCount;
+              ec[k] = idx >= 0 ? modPoly.num[idx] : 0;
+            }
+            dcdata.push(dc);
+            ecdata.push(ec);
+          });
+
+          var finalBytes = [];
+          for (var c = 0; c < maxDc; c++) for (var r = 0; r < blocks.length; r++) if (c < dcdata[r].length) finalBytes.push(dcdata[r][c]);
+          for (var c = 0; c < maxEc; c++) for (var r = 0; r < blocks.length; r++) if (c < ecdata[r].length) finalBytes.push(ecdata[r][c]);
+
+          var size = typeNum * 4 + 17;
+          function buildMatrix(maskPattern) {
+            var m = Array.from({ length: size }, function () { return new Array(size).fill(null); });
+            function posProbe(r, c) {
+              for (var dr = -1; dr <= 7; dr++) {
+                if (r + dr <= -1 || size <= r + dr) continue;
+                for (var dc = -1; dc <= 7; dc++) {
+                  if (c + dc <= -1 || size <= c + dc) continue;
+                  var dark = (0 <= dr && dr <= 6 && (dc === 0 || dc === 6)) ||
+                             (0 <= dc && dc <= 6 && (dr === 0 || dr === 6)) ||
+                             (2 <= dr && dr <= 4 && 2 <= dc && dc <= 4);
+                  m[r + dr][c + dc] = dark;
+                }
+              }
+            }
+            posProbe(0, 0); posProbe(size - 7, 0); posProbe(0, size - 7);
+            var pos = ALIGN[typeNum - 1];
+            for (var i = 0; i < pos.length; i++) {
+              for (var j = 0; j < pos.length; j++) {
+                var row = pos[i], col = pos[j];
+                if (m[row][col] !== null) continue;
+                for (var dr = -2; dr <= 2; dr++) for (var dc = -2; dc <= 2; dc++) {
+                  m[row + dr][col + dc] = dr === -2 || dr === 2 || dc === -2 || dc === 2 || (dr === 0 && dc === 0);
+                }
+              }
+            }
+            for (var i = 8; i < size - 8; i++) {
+              if (m[i][6] === null) m[i][6] = i % 2 === 0;
+              if (m[6][i] === null) m[6][i] = i % 2 === 0;
+            }
+            var fmtBits = bchTypeInfo((1 << 3) | maskPattern);
+            for (var i = 0; i < 15; i++) {
+              var bit = ((fmtBits >> i) & 1) === 1;
+              if (i < 6) m[i][8] = bit;
+              else if (i < 8) m[i + 1][8] = bit;
+              else m[size - 15 + i][8] = bit;
+              if (i < 8) m[8][size - i - 1] = bit;
+              else if (i < 9) m[8][15 - i - 1 + 1] = bit;
+              else m[8][15 - i - 1] = bit;
+            }
+            m[size - 8][8] = true;
+            if (typeNum >= 7) {
+              var tBits = bchTypeNumber(typeNum);
+              for (var i = 0; i < 18; i++) {
+                var tb = ((tBits >> i) & 1) === 1;
+                m[Math.floor(i / 3)][(i % 3) + size - 8 - 3] = tb;
+                m[(i % 3) + size - 8 - 3][Math.floor(i / 3)] = tb;
+              }
+            }
+            var inc = -1, r = size - 1, bitIdx = 7, byteIdx = 0;
+            for (var col = size - 1; col > 0; col -= 2) {
+              if (col === 6) col--;
+              while (true) {
+                for (var c = 0; c < 2; c++) {
+                  if (m[r][col - c] === null) {
+                    var dark = false;
+                    if (byteIdx < finalBytes.length) dark = ((finalBytes[byteIdx] >>> bitIdx) & 1) === 1;
+                    var mask = false;
+                    if (maskPattern === 0) mask = (r + (col - c)) % 2 === 0;
+                    else if (maskPattern === 1) mask = r % 2 === 0;
+                    else if (maskPattern === 2) mask = (col - c) % 3 === 0;
+                    else if (maskPattern === 3) mask = (r + (col - c)) % 3 === 0;
+                    else if (maskPattern === 4) mask = (Math.floor(r / 2) + Math.floor((col - c) / 3)) % 2 === 0;
+                    else if (maskPattern === 5) mask = ((r * (col - c)) % 2 + (r * (col - c)) % 3) === 0;
+                    else if (maskPattern === 6) mask = (((r * (col - c)) % 2 + (r * (col - c)) % 3) % 2) === 0;
+                    else mask = (((r * (col - c)) % 3 + (r + (col - c)) % 2) % 2) === 0;
+                    m[r][col - c] = mask ? !dark : dark;
+                    bitIdx--;
+                    if (bitIdx === -1) { byteIdx++; bitIdx = 7; }
+                  }
+                }
+                r += inc;
+                if (r < 0 || size <= r) { r -= inc; inc = -inc; break; }
+              }
+            }
+            return m;
+          }
+          function score(m) {
+            var lost = 0, darkCount = 0;
+            for (var r = 0; r < size; r++) {
+              for (var c = 0; c < size; c++) {
+                var same = 0, isD = m[r][c];
+                if (isD) darkCount++;
+                for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) {
+                  if (dr === 0 && dc === 0) continue;
+                  var nr = r + dr, nc = c + dc;
+                  if (nr >= 0 && nr < size && nc >= 0 && nc < size && m[nr][nc] === isD) same++;
+                }
+                if (same > 5) lost += 3 + same - 5;
+                if (r < size - 1 && c < size - 1 && m[r][c] === m[r + 1][c] && m[r][c] === m[r][c + 1] && m[r][c] === m[r + 1][c + 1]) lost += 3;
+                if (c < size - 6 && m[r][c] && !m[r][c + 1] && m[r][c + 2] && m[r][c + 3] && m[r][c + 4] && !m[r][c + 5] && m[r][c + 6]) lost += 40;
+                if (r < size - 6 && m[r][c] && !m[r + 1][c] && m[r + 2][c] && m[r + 3][c] && m[r + 4][c] && !m[r + 5][c] && m[r + 6][c]) lost += 40;
+              }
+            }
+            lost += Math.abs((100 * darkCount) / (size * size) - 50) * 2;
+            return lost;
+          }
+          var bestM = null, bestS = Infinity;
+          for (var mp = 0; mp < 8; mp++) {
+            var cand = buildMatrix(mp);
+            var s = score(cand);
+            if (s < bestS) { bestS = s; bestM = cand; }
+          }
+          return bestM;
+        }
+        return { encode: makeQr };
+      })();
+
+      function renderQrModal() {
+        var targetUrl = qrMode === "apk" ? selectedMirror.url : DOUYIN_GROUP_URL;
+        document.getElementById("qrModalTitle").textContent = qrMode === "apk" ? "手机扫码下载泥工 APK" : "手机抖音扫码进交流群";
+        document.getElementById("qrTabApk").classList.toggle("active", qrMode === "apk");
+        document.getElementById("qrTabDy").classList.toggle("active", qrMode === "dy");
+        document.getElementById("qrSubText").textContent = qrMode === "apk"
+          ? ("当前线路：" + selectedMirror.name + "（" + latestVersionTag + "）")
+          : ("抖音交流群：" + DOUYIN_GROUP_NUM + "（反馈 Bug / 新功能许愿）");
+        document.getElementById("qrOpenBtn").href = targetUrl;
+
+        var canvas = document.getElementById("qrCanvas");
+        var ctx = canvas.getContext("2d");
+        var mat = QRUtil.encode(targetUrl);
+        var n = mat.length;
+        var pad = 2;
+        var scale = Math.max(3, Math.floor(224 / (n + pad * 2)));
+        var drawSize = (n + pad * 2) * scale;
+        canvas.width = drawSize;
+        canvas.height = drawSize;
+        canvas.style.width = "224px";
+        canvas.style.height = "224px";
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, drawSize, drawSize);
+        ctx.fillStyle = "#174B8E";
+        for (var r = 0; r < n; r++) {
+          for (var c = 0; c < n; c++) {
+            if (mat[r][c]) {
+              ctx.fillRect((c + pad) * scale, (r + pad) * scale, scale, scale);
+            }
+          }
+        }
+      }
+
+      function openQrModal(mode) {
+        qrMode = mode;
+        document.getElementById("qrModal").classList.add("open");
+        renderQrModal();
+      }
+      document.getElementById("openQrBtn").addEventListener("click", function () { openQrModal("apk"); });
+      document.getElementById("openDyQrBtn").addEventListener("click", function () { openQrModal("dy"); });
+      document.getElementById("qrTabApk").addEventListener("click", function () { openQrModal("apk"); });
+      document.getElementById("qrTabDy").addEventListener("click", function () { openQrModal("dy"); });
+      document.getElementById("closeQrBtn").addEventListener("click", function () { document.getElementById("qrModal").classList.remove("open"); });
+      document.getElementById("qrModal").addEventListener("click", function (e) {
+        if (e.target === this) this.classList.remove("open");
+      });
+      document.getElementById("qrCopyBtn").addEventListener("click", function () {
+        copyText(qrMode === "apk" ? selectedMirror.url : DOUYIN_GROUP_URL, qrMode === "apk" ? "下载链接" : "加群链接");
+      });
+
+      renderMirrors();
+      updateDownloadLabels();
+    })();
+  </script>
+</body>
+</html>

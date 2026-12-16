@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 更新包下载到 cache/update/，通过 FileProvider 交给系统安装器读取 -->
+<paths>
+    <cache-path name="update" path="update/" />
+    <!-- 拼多多登录二维码临时分享图片 -->
+    <cache-path name="pdd_qr" path="pdd_qr/" />
+    <!-- 导出的运行日志 -->
+    <cache-path name="logs" path="logs/" />
+    <!-- 导出的成绩单图片与第二课堂学时表 -->
+    <cache-path name="exports" path="exports/" />
+</paths>

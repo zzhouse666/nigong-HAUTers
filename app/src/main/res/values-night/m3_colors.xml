@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget 颜色令牌（深色：深海玻璃底 + 柔白玻璃边 + 护眼马卡龙网格块） -->
+<resources>
+    <color name="w_card">#1D1C1F</color>
+    <color name="w_text">#E6E1E5</color>
+    <color name="w_text2">#C5C7CD</color>
+    <color name="w_text3">#8A8F99</color>
+    <color name="w_divider">#2C2D31</color>
+    <color name="w_weather">#55B1F3</color>
+    <color name="w_check_gray">#8A8F99</color>
+
+    <color name="w_green">#5BC878</color>
+    <color name="w_green_badge">#1C3A26</color>
+    <color name="w_green_soft">#16281C</color>
+
+    <color name="w_blue">#7DA9F5</color>
+    <color name="w_blue_num">#A8C7FA</color>
+    <color name="w_blue_badge">#1D3050</color>
+    <color name="w_blue_soft">#141F30</color>
+
+    <color name="w_orange">#FFA940</color>
+    <color name="w_orange_badge">#4A3208</color>
+    <color name="w_orange_soft">#2B1F0B</color>
+
+    <color name="w_red">#F28079</color>
+    <color name="w_red_badge">#4A211E</color>
+    <color name="w_red_soft">#2B1514</color>
+
+    <color name="w_purple">#A99BE8</color>
+    <color name="w_purple_badge">#322E4E</color>
+    <color name="w_purple_soft">#211E33</color>
+
+    <color name="w_gray">#9AA0A6</color>
+    <color name="w_gray_badge">#2E3136</color>
+    <color name="w_gray_soft">#232528</color>
+
+    <color name="w_dot0">#5BC878</color>
+    <color name="w_dot1">#7DA9F5</color>
+    <color name="w_dot2">#FFB74D</color>
+    <color name="w_dot3">#B39DDB</color>
+
+    <!-- 澎湃 OS 4 极微磨砂深色令牌：94% 高不透明深炭底，内部子块 100% 实色保对比 -->
+    <color name="wg_glass_bg">#F0191B23</color>
+    <color name="wg_glass_stroke">#24FFFFFF</color>
+    <color name="wg_slot_bg">#FF242733</color>
+    <color name="wg_slot_stroke">#FF313545</color>
+    <color name="wg_tile_bg">#FF242733</color>
+    <color name="wg_tile_stroke">#FF323747</color>
+    <color name="wg_tile_muted_bg">#FF20232D</color>
+    <color name="wg_tile_tint">#78B2FF</color>
+    <color name="wg_text1">#F5F7FA</color>
+    <color name="wg_text2">#C6CCD8</color>
+    <color name="wg_text3">#8D94A6</color>
+    <color name="wg_accent">#66ADFF</color>
+    <color name="wg_arrow_bg">#FF2A2E3C</color>
+    <color name="wg_arrow_ink">#C6CCD8</color>
+    <color name="wg_grid_empty">#FF21242F</color>
+
+    <color name="wg_bar_0">#60A5FA</color>
+    <color name="wg_bar_1">#4FD1C5</color>
+    <color name="wg_bar_2">#FBBF24</color>
+    <color name="wg_bar_3">#F472B6</color>
+    <color name="wg_bar_4">#4ADE80</color>
+    <color name="wg_bar_5">#A78BFA</color>
+
+    <color name="wg_grid_bg_0">#1D304D</color>
+    <color name="wg_grid_fg_0">#BFDBFE</color>
+    <color name="wg_grid_sub_0">#93C5FD</color>
+
+    <color name="wg_grid_bg_1">#173836</color>
+    <color name="wg_grid_fg_1">#B2F5EA</color>
+    <color name="wg_grid_sub_1">#81E6D9</color>
+
+    <color name="wg_grid_bg_2">#422E13</color>
+    <color name="wg_grid_fg_2">#FDE68A</color>
+    <color name="wg_grid_sub_2">#FCD34D</color>
+
+    <color name="wg_grid_bg_3">#451C32</color>
+    <color name="wg_grid_fg_3">#FBCFE8</color>
+    <color name="wg_grid_sub_3">#F9A8D4</color>
+
+    <color name="wg_grid_bg_4">#173824</color>
+    <color name="wg_grid_fg_4">#BBF7D0</color>
+    <color name="wg_grid_sub_4">#86EFAC</color>
+
+    <color name="wg_grid_bg_5">#2D214A</color>
+    <color name="wg_grid_fg_5">#DDD6FE</color>
+    <color name="wg_grid_sub_5">#C4B5FD</color>
+</resources>
