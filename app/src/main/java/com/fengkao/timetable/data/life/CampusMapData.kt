@@ -51,26 +51,26 @@ object CampusMapData {
     val POIS: List<CampusPoi> = listOf(
         // ---------------- 1. 教学楼（含学院楼、图书馆、事务中心与实验/办公楼宇） ----------------
         CampusPoi("lh_lib", "图书馆", listOf("中心图书馆", "自习室"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.551391, 34.831027, "莲花街校区中心馆，设自习室、阅览室与藏书区"),
-        CampusPoi("lh_b3", "3号教学楼", listOf("3号楼", "三教", "管理学院", "经贸学院", "法学院"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.554303, 34.828609, "东侧主教学区，靠近管理、经贸与法学院"),
-        CampusPoi("lh_b4", "4号教学楼", listOf("4号楼", "四教"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.552081, 34.829118, "中轴东侧常用公共教学楼"),
-        CampusPoi("lh_b5", "5号教学楼", listOf("5号楼", "五教", "外语学院", "新闻与传播学院"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.552724, 34.830131, "靠近外语学院与新闻与传播学院"),
-        CampusPoi("lh_b6", "6号教学楼", listOf("6号楼", "六教", "信息学院", "信息科学与工程学院", "人工智能与大数据学院"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.550747, 34.829042, "中轴西侧教学楼，毗邻信息与大数据学院"),
-        CampusPoi("lh_b7", "7号教学楼（机电学院）", listOf("7号楼", "七教", "机电工程学院", "机电楼"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.550536, 34.830300, "机电工程学院所在教学实验楼"),
-        CampusPoi("lh_b8", "8号教学楼（粮油食品学院）", listOf("8号楼", "八教", "食品楼", "粮油楼"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.548468, 34.828984, "粮油食品学院与公共教学楼"),
-        CampusPoi("lh_b9", "9号教学楼（化环学院）", listOf("9号楼", "九教", "化学化工学院", "环境工程学院"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.548280, 34.829978, "化学化工与环境工程学院教学实验楼"),
+        CampusPoi("lh_b3", "3号教学楼", listOf("3号楼", "三教", "博识楼", "管理学院", "经贸学院", "法学院"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.554250, 34.829100, "东侧主教学区，靠近管理、经贸与法学院"),
+        CampusPoi("lh_b4", "4号教学楼", listOf("4号楼", "四教", "博学楼"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.552500, 34.829100, "中轴东侧常用公共教学楼"),
+        CampusPoi("lh_b5", "5号教学楼", listOf("5号楼", "五教", "博闻楼", "外语学院", "新闻与传播学院"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.552724, 34.830131, "靠近外语学院与新闻与传播学院"),
+        CampusPoi("lh_b6", "6号教学楼", listOf("6号楼", "六教", "惟学楼", "信息学院", "信息科学与工程学院", "人工智能与大数据学院"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.550747, 34.829042, "中轴西侧教学楼，毗邻信息与大数据学院"),
+        CampusPoi("lh_b7", "7号教学楼（机电学院）", listOf("7号楼", "七教", "惟明楼", "机电工程学院", "机电楼"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.550536, 34.830300, "机电工程学院所在教学实验楼"),
+        CampusPoi("lh_b8", "8号教学楼（粮油食品学院）", listOf("8号楼", "八教", "惟实楼", "食品楼", "粮油楼"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.548468, 34.828984, "粮油食品学院与公共教学楼"),
+        CampusPoi("lh_b9", "9号教学楼（化环学院）", listOf("9号楼", "九教", "惟新楼", "化学化工学院", "环境工程学院"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.548280, 34.829978, "化学化工与环境工程学院教学实验楼"),
         CampusPoi("lh_b24", "24号楼", listOf("24号教学楼"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.552594, 34.832682, "靠近钟楼与生活区的教学办公楼"),
-        CampusPoi("lh_b25", "25号楼（学生综合事务中心）", listOf("25号楼", "事务中心", "一站式服务"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.551528, 34.832621, "办理校园卡、证明与各类学生综合事务"),
-        CampusPoi("lh_b31", "31号教学楼（材料学院）", listOf("31号楼", "材料科学与工程学院", "材料楼"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.546670, 34.829215, "材料科学与工程学院教学楼"),
-        CampusPoi("lh_b32", "32号楼（土木建筑学院）", listOf("32号楼", "土木楼", "建工楼"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.544968, 34.829236, "土木建筑学院教学楼"),
-        CampusPoi("lh_b34", "34号楼（生物工程学院）", listOf("34号楼", "生物楼"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.545110, 34.827874, "生物工程学院教学实验楼"),
+        CampusPoi("lh_b25", "25号楼（学生综合事务中心）", listOf("25号楼", "尚华楼", "事务中心", "一站式服务"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.551528, 34.832621, "办理校园卡、证明与各类学生综合事务"),
+        CampusPoi("lh_b31", "31号教学楼（材料学院）", listOf("31号楼", "惟志楼", "材料科学与工程学院", "材料楼"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.546670, 34.829215, "材料科学与工程学院教学楼"),
+        CampusPoi("lh_b32", "32号楼（土木建筑学院）", listOf("32号楼", "惟勤楼", "土木楼", "建工楼"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.544968, 34.829236, "土木建筑学院教学楼"),
+        CampusPoi("lh_b34", "34号楼（生物工程学院）", listOf("34号楼", "惟德楼", "生物楼"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.545110, 34.827874, "生物工程学院教学实验楼"),
         CampusPoi("lh_b35", "35号楼", listOf("35号教学楼"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.543718, 34.830441, "西侧教学实验楼，近工程训练中心"),
         CampusPoi("lh_b38", "38号楼（土木实验中心）", listOf("38号楼", "土木实验楼"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.544033, 34.829317, "土木与结构实验教学中心"),
         CampusPoi("lh_train", "工程训练中心", listOf("工训中心", "金工实习"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.544136, 34.830303, "金工实习与工程实践教学基地"),
-        CampusPoi("lh_design", "设计艺术学院", listOf("设艺楼", "设计楼"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.554294, 34.831288, "设计艺术学院与设计研究院所在楼宇"),
+        CampusPoi("lh_design", "设计艺术学院", listOf("设艺楼", "设计楼", "博雅楼", "18号楼"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.554294, 34.831288, "设计艺术学院与设计研究院所在楼宇"),
         CampusPoi("lh_hall", "学术报告厅", listOf("报告厅", "大礼堂"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.553701, 34.828168, "学术讲座与校级大型活动会场"),
-        CampusPoi("lh_office", "办公楼（行政楼）", listOf("行政楼", "教务处"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.553055, 34.827988, "学校行政与教务办公所在地"),
+        CampusPoi("lh_office", "办公楼（行政楼）", listOf("行政楼", "1号楼", "教务处"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.553055, 34.827988, "学校行政与教务办公所在地"),
         CampusPoi("lh_bell", "钟楼", listOf("工大钟楼"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.552939, 34.832567, "莲花街校区标志性建筑"),
-        CampusPoi("lh_tech", "科创楼", listOf("科技楼", "科创中心"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.550500, 34.827800, "南侧近莲花街与南门的科创教学办公楼"),
+        CampusPoi("lh_tech", "科创楼", listOf("科技楼", "科创中心", "粮食科创实验中心", "2号楼"), CampusZone.LIANHUA, PoiCategory.TEACHING, 113.550500, 34.828050, "南侧近莲花街与南门的科创教学办公楼"),
 
         // ---------------- 2. 食堂 ----------------
         CampusPoi("lh_c1", "第一餐厅（知味餐厅）", listOf("一餐", "知味餐厅", "第一食堂"), CampusZone.LIANHUA, PoiCategory.DINING, 113.554760, 34.832180, "东生活区主力学生餐厅，多层风味窗口齐全"),
@@ -95,6 +95,7 @@ object CampusMapData {
         CampusPoi("lh_dorm_d", "学生公寓D区", listOf("D区", "D01", "D02", "D03", "D04"), CampusZone.LIANHUA, PoiCategory.DORM, 113.556086, 34.833312, "东北生活区学生公寓D区组团"),
         CampusPoi("lh_dorm_e", "学生公寓E区", listOf("E区", "E01", "E02", "E03", "E04"), CampusZone.LIANHUA, PoiCategory.DORM, 113.543904, 34.831821, "西生活区学生公寓E区组团"),
         CampusPoi("lh_dorm_f", "学生公寓F区", listOf("F区", "高层公寓"), CampusZone.LIANHUA, PoiCategory.DORM, 113.544014, 34.832747, "西生活区高层学生公寓F区"),
+        CampusPoi("lh_dorm_xingzhi", "行知公寓", listOf("行知楼", "行知宿舍"), CampusZone.LIANHUA, PoiCategory.DORM, 113.556650, 34.828850, "校医院正南侧、启宁路东侧学生公寓"),
 
         // ---------------- 6. 校门 ----------------
         CampusPoi("lh_gate_s", "南门", listOf("莲花街南门", "正门"), CampusZone.LIANHUA, PoiCategory.GATE, 113.551488, 34.827640, "莲花街主校门，面向莲花街与中轴教学区"),
@@ -102,6 +103,7 @@ object CampusMapData {
         CampusPoi("lh_gate_w", "西门", listOf("莲花街西门", "长椿路西门"), CampusZone.LIANHUA, PoiCategory.GATE, 113.542765, 34.830825, "长椿路侧校门，近西生活区与地铁1号线工大站方向"),
 
         // ---------------- 7. 生活服务 ----------------
+        CampusPoi("lh_life_hospital", "校医院", listOf("河南工业大学医院", "医务室", "卫生所"), CampusZone.LIANHUA, PoiCategory.LIFE, 113.556555, 34.829733, "东门西南侧求是路旁，校内门诊与医疗服务"),
         CampusPoi("lh_life_bath", "洗浴中心", listOf("澡堂", "河工大洗浴中心", "东区洗浴中心"), CampusZone.LIANHUA, PoiCategory.LIFE, 113.556219, 34.831549, "东生活区校内公共洗浴中心，紧邻洗浴中心北菜鸟驿站南侧"),
         CampusPoi("lh_life_street", "商业街", listOf("校内商业街", "E区商业街", "西门商业街"), CampusZone.LIANHUA, PoiCategory.LIFE, 113.542925, 34.831925, "西生活区校内商业街，含餐饮、便利店与生活配套"),
         CampusPoi("lh_ext_park", "朗悦公园荟", listOf("公园荟", "新悦荟", "西门商场"), CampusZone.LIANHUA, PoiCategory.LIFE, 113.541172, 34.830852, "西门对面商业综合体，餐饮购物与生活休闲"),

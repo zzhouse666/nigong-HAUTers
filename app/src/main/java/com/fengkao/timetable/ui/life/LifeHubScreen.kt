@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.SportsTennis
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
@@ -81,8 +82,11 @@ import com.fengkao.timetable.ui.MainViewModel
 import com.fengkao.timetable.ui.glass.GlassDropdown
 import com.fengkao.timetable.ui.glass.appleGlassCard
 import com.fengkao.timetable.ui.navigation.PageStack
+import com.fengkao.timetable.ui.common.BackgroundPermissionGuideDialog
+import com.fengkao.timetable.ui.common.BackgroundPermissionHelper
 import com.fengkao.timetable.ui.profile.DangerFg
 import com.fengkao.timetable.ui.profile.SettingsDivider
+import com.fengkao.timetable.ui.profile.SettingsItem
 import com.fengkao.timetable.ui.profile.SettingsHint
 import com.fengkao.timetable.ui.profile.SettingsPage
 import com.fengkao.timetable.ui.profile.SettingsSection
@@ -100,6 +104,7 @@ private enum class LifePage(val title: String) {
     HOME("生活"),
     COUNTDOWN("倒数日"),
     CAMPUS_MAP("校园地图导航"),
+    SPORTS_VENUE("体育场馆"),
     DORM_UTILITY("宿舍电费"),
     CAMPUS_NET("校园网自动认证"),
     ;
@@ -189,6 +194,7 @@ fun LifeHubScreen(main: MainViewModel) {
                                 countdownState = countdownState,
                                 onOpenCountdown = { go(LifePage.COUNTDOWN) },
                                 onOpenCampusMap = { go(LifePage.CAMPUS_MAP) },
+                                onOpenSportsVenue = { go(LifePage.SPORTS_VENUE) },
                                 onOpenDormUtility = { go(LifePage.DORM_UTILITY) },
                                 onOpenCampusNet = { go(LifePage.CAMPUS_NET) },
                             )
@@ -196,6 +202,7 @@ fun LifeHubScreen(main: MainViewModel) {
                                 store = countdownStore,
                                 openEditorSignal = countdownAddSignal,
                             )
+                            LifePage.SPORTS_VENUE -> SportsVenueScreen()
                             LifePage.DORM_UTILITY -> DormUtilityScreen(defaultAccount = mainState.settings.account)
                             LifePage.CAMPUS_NET -> CampusNetDetailContent(
                                 manager = manager,
@@ -217,6 +224,7 @@ private fun LifeHomeContent(
     countdownState: CountdownState,
     onOpenCountdown: () -> Unit,
     onOpenCampusMap: () -> Unit,
+    onOpenSportsVenue: () -> Unit,
     onOpenDormUtility: () -> Unit,
     onOpenCampusNet: () -> Unit,
 ) {
@@ -252,6 +260,17 @@ private fun LifeHomeContent(
         badgeText = "莲花街",
         badgeColor = Color(0xFF0EA5E9),
         onClick = onOpenCampusMap,
+    )
+
+    LifeHubToolCard(
+        title = "体育场馆",
+        subtitle = "乒乓球/羽毛球余量查询 · 分享链接识别与放号提醒",
+        icon = Icons.Outlined.SportsTennis,
+        iconTint = Color(0xFF10B981),
+        iconBg = Color(0x1A10B981),
+        badgeText = "可约查询",
+        badgeColor = Color(0xFF059669),
+        onClick = onOpenSportsVenue,
     )
 
     LifeHubToolCard(
@@ -380,6 +399,8 @@ private fun CampusNetDetailContent(
     var intervalSec by rememberSaveable(cfg.checkIntervalSec) { mutableIntStateOf(cfg.checkIntervalSec) }
     var showAdvanced by rememberSaveable { mutableStateOf(false) }
 
+    var showBgPermGuide by remember { mutableStateOf(false) }
+
     val notifLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
@@ -483,8 +504,22 @@ private fun CampusNetDetailContent(
                     manager.setBackgroundGuard(true)
                 }
             },
+            divider = true,
         )
+        SettingsItem(
+            title = "后台无限制电池权限引导",
+            icon = Icons.Outlined.Tune,
+            subtitle = "防止系统省电冻结导致校园网断线（支持全安卓机型）",
+            value = if (BackgroundPermissionHelper.isBatteryOptimizationIgnored(context)) "已放行 ✓" else "去设置",
+            valueColor = if (BackgroundPermissionHelper.isBatteryOptimizationIgnored(context)) BrandGreen else DangerFg,
+        ) { showBgPermGuide = true }
     }
+
+    BackgroundPermissionGuideDialog(
+        visible = showBgPermGuide,
+        showDontAskAgain = false,
+        onDismiss = { showBgPermGuide = false },
+    )
 
     // ---- 3. 账号配置（加密保存在本机，不含任何硬编码默认账密） ----
     SettingsSection("校园网账号配置") {

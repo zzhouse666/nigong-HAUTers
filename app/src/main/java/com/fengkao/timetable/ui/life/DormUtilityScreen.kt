@@ -94,7 +94,7 @@ internal fun DormUtilityScreen(defaultAccount: String) {
     var detail by remember { mutableStateOf<DormWaterDetail?>(null) }
     var busy by remember { mutableStateOf(false) }
     var errMsg by remember { mutableStateOf<String?>(null) }
-    var thresholdYuan by remember { mutableDoubleStateOf(client.savedThresholdYuan()) }
+    var thresholdKwh by remember { mutableDoubleStateOf(client.savedThresholdKwh()) }
     var showCustomThreshold by remember { mutableStateOf(false) }
     var customThresholdInput by remember { mutableStateOf("") }
     var showWebFallback by remember { mutableStateOf(false) }
@@ -166,9 +166,9 @@ internal fun DormUtilityScreen(defaultAccount: String) {
 
         val presetValues = listOf(0.0, 10.0, 15.0, 20.0, 30.0)
         val thresholdLabel = when {
-            thresholdYuan <= 0.0 -> "关闭"
-            thresholdYuan == thresholdYuan.toInt().toDouble() -> "${thresholdYuan.toInt()} 元"
-            else -> "${"%.1f".format(thresholdYuan)} 元"
+            thresholdKwh <= 0.0 -> "关闭"
+            thresholdKwh == thresholdKwh.toInt().toDouble() -> "${thresholdKwh.toInt()} 度"
+            else -> "${"%.1f".format(thresholdKwh)} 度"
         }
         Row(
             Modifier.fillMaxWidth(),
@@ -176,7 +176,7 @@ internal fun DormUtilityScreen(defaultAccount: String) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                "余额提醒：",
+                "低电提醒：",
                 fontSize = 12.5.sp,
                 color = InkMid,
                 maxLines = 1,
@@ -187,23 +187,23 @@ internal fun DormUtilityScreen(defaultAccount: String) {
                 text = thresholdLabel,
                 options = listOf(
                     0.0 to "关闭",
-                    10.0 to "10 元",
-                    15.0 to "15 元",
-                    20.0 to "20 元",
-                    30.0 to "30 元",
+                    10.0 to "10 度",
+                    15.0 to "15 度",
+                    20.0 to "20 度",
+                    30.0 to "30 度",
                     -1.0 to "自定义…",
                 ),
-                selectedValue = if (thresholdYuan in presetValues) thresholdYuan else -1.0,
+                selectedValue = if (thresholdKwh in presetValues) thresholdKwh else -1.0,
                 onPick = { picked ->
                     if (picked < 0.0) {
-                        customThresholdInput = if (thresholdYuan > 0.0) {
-                            if (thresholdYuan == thresholdYuan.toInt().toDouble()) thresholdYuan.toInt().toString()
-                            else "%.1f".format(thresholdYuan)
+                        customThresholdInput = if (thresholdKwh > 0.0) {
+                            if (thresholdKwh == thresholdKwh.toInt().toDouble()) thresholdKwh.toInt().toString()
+                            else "%.1f".format(thresholdKwh)
                         } else ""
                         showCustomThreshold = true
                     } else {
-                        thresholdYuan = picked
-                        client.saveThresholdYuan(picked)
+                        thresholdKwh = picked
+                        client.saveThresholdKwh(picked)
                     }
                 },
             )
@@ -232,7 +232,15 @@ internal fun DormUtilityScreen(defaultAccount: String) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(r.name, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = InkDark, modifier = Modifier.weight(1f))
-                    if (r.odd.isNotBlank()) Text("${r.odd} 元", fontSize = 13.sp, color = BrandGreen)
+                    if (r.odd.isNotBlank()) {
+                        val oddNum = r.odd.trim().toDoubleOrNull()
+                        val oddText = if (oddNum != null) {
+                            "${"%.1f".format(oddNum)} 度（约 ${"%.2f".format(oddNum * DormUtilityClient.FIXED_UNIT_PRICE)} 元）"
+                        } else {
+                            "${r.odd} 度"
+                        }
+                        Text(oddText, fontSize = 13.sp, color = BrandGreen)
+                    }
                 }
                 if (idx != rooms.lastIndex) SettingsDivider()
             }
@@ -250,8 +258,9 @@ internal fun DormUtilityScreen(defaultAccount: String) {
     }
 
     detail?.let { d ->
-        val remain = d.remainYuan
-        val isLow = remain != null && thresholdYuan > 0 && remain < thresholdYuan
+        val remainKwh = d.remainKwh
+        val remainYuan = d.remainYuan
+        val isLow = remainKwh != null && thresholdKwh > 0 && remainKwh < thresholdKwh
         Column(
             Modifier
                 .fillMaxWidth()
@@ -268,7 +277,7 @@ internal fun DormUtilityScreen(defaultAccount: String) {
                 }
                 if (isLow) {
                     Text(
-                        "余额偏低",
+                        "电量偏低",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = DangerFg,
@@ -280,25 +289,35 @@ internal fun DormUtilityScreen(defaultAccount: String) {
                 }
             }
 
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MetricBox(
-                    label = "剩余电费",
-                    value = remain?.let { "%.2f 元".format(it) } ?: "—",
-                    highlight = isLow,
-                    modifier = Modifier.weight(1f),
-                )
-                MetricBox(
-                    label = "今日已用",
-                    value = d.todayKwh?.let { "%.1f 度".format(it) } ?: "—",
-                    highlight = false,
-                    modifier = Modifier.weight(1f),
-                )
-                MetricBox(
-                    label = "电价参考",
-                    value = d.price.takeIf { it.isNotBlank() }?.let { "${it}元/度" } ?: "—",
-                    highlight = false,
-                    modifier = Modifier.weight(1f),
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    MetricBox(
+                        label = "剩余电量",
+                        value = remainKwh?.let { "%.1f 度".format(it) } ?: "—",
+                        highlight = isLow,
+                        modifier = Modifier.weight(1f),
+                    )
+                    MetricBox(
+                        label = "约合余额",
+                        value = remainYuan?.let { "%.2f 元".format(it) } ?: "—",
+                        highlight = isLow,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    MetricBox(
+                        label = "今日已用",
+                        value = d.todayKwh?.let { "%.1f 度".format(it) } ?: "—",
+                        highlight = false,
+                        modifier = Modifier.weight(1f),
+                    )
+                    MetricBox(
+                        label = "固定电价",
+                        value = "0.56 元/度",
+                        highlight = false,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
 
@@ -344,16 +363,16 @@ internal fun DormUtilityScreen(defaultAccount: String) {
         }
     }
 
-    SettingsHint("数据来自完美校园校内电控服务（customercode=43），仅查询电费余额与统计，无需绑定教务账号密码。")
+    SettingsHint("数据来自完美校园校内电控服务（customercode=43），余额按固定电价 0.56 元/度折算，无需绑定教务账号密码。")
 
     if (showCustomThreshold) {
         AlertDialog(
             onDismissRequest = { showCustomThreshold = false },
             containerColor = CardWhite,
-            title = { Text("自定义提醒余额", fontWeight = FontWeight.Bold) },
+            title = { Text("自定义提醒电量", fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("当宿舍剩余电费低于该金额时提示（填 0 表示关闭提醒）", fontSize = 12.5.sp, color = InkGray)
+                    Text("当宿舍剩余电量低于该度数时提示（填 0 表示关闭提醒）", fontSize = 12.5.sp, color = InkGray)
                     OutlinedTextField(
                         value = customThresholdInput,
                         onValueChange = { s ->
@@ -362,8 +381,8 @@ internal fun DormUtilityScreen(defaultAccount: String) {
                             }
                         },
                         singleLine = true,
-                        label = { Text("余额阈值") },
-                        suffix = { Text("元") },
+                        label = { Text("电量阈值") },
+                        suffix = { Text("度") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -374,15 +393,15 @@ internal fun DormUtilityScreen(defaultAccount: String) {
                     onClick = {
                         val v = customThresholdInput.trim().toDoubleOrNull()
                         if (v == null || v < 0.0 || v > 9999.0) {
-                            Toast.makeText(context, "请输入 0～9999 之间的有效金额", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "请输入 0～9999 之间的有效度数", Toast.LENGTH_SHORT).show()
                         } else {
-                            thresholdYuan = v
-                            client.saveThresholdYuan(v)
+                            thresholdKwh = v
+                            client.saveThresholdKwh(v)
                             showCustomThreshold = false
-                            val label = if (v == v.toInt().toDouble()) "${v.toInt()} 元" else "${"%.1f".format(v)} 元"
+                            val label = if (v == v.toInt().toDouble()) "${v.toInt()} 度" else "${"%.1f".format(v)} 度"
                             Toast.makeText(
                                 context,
-                                if (v <= 0.0) "已关闭低余额提醒" else "已设置低于 $label 时提醒",
+                                if (v <= 0.0) "已关闭低电提醒" else "已设置低于 $label 时提醒",
                                 Toast.LENGTH_SHORT,
                             ).show()
                         }

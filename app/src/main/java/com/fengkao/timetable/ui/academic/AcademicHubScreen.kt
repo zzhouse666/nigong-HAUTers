@@ -5,7 +5,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Assessment
 import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.EventSeat
+import androidx.compose.material.icons.outlined.LocalLibrary
 import androidx.compose.material.icons.outlined.MeetingRoom
+import androidx.compose.material.icons.outlined.Newspaper
 import androidx.compose.material.icons.outlined.Quiz
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.CircularProgressIndicator
@@ -14,7 +16,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -29,14 +33,18 @@ import com.fengkao.timetable.ui.profile.SettingsSection
 import com.fengkao.timetable.ui.profile.SettingsTheme
 import com.fengkao.timetable.ui.theme.BrandGreen
 import com.fengkao.timetable.ui.theme.InkGray
+import com.fengkao.timetable.ui.academic.InfoCenterScreen
+import com.fengkao.timetable.ui.library.LibraryScreen
+import com.fengkao.timetable.ui.library.LibrarySeatQueryRequest
+import com.fengkao.timetable.ui.library.LibrarySeatResultScreen
 import com.fengkao.timetable.ui.xuexitong.XuexitongStudySections
 import com.fengkao.timetable.ui.xuexitong.XuexitongViewModel
 import com.fengkao.timetable.ui.xuexitong.XuexitongWorkListPage
 
 /** 「学习」页的子页面。与 ProfilePage 分开，标题与入口都属于这个页签。 */
 private enum class HubPage(val title: String) {
-    HOME("学习"), WORK_LIST("学习通未完成集合"), EMPTY_ROOMS("空闲教室"), SCORES("成绩查询"), EXAMS("考试安排"),
-    MESSAGES("调课通知"), COURSE_SELECT("选课与抢课");
+    HOME("学习"), WORK_LIST("学习通未完成集合"), LIBRARY("图书馆"), LIBRARY_SEATS("查空座"), EMPTY_ROOMS("空闲教室"), SCORES("成绩查询"), EXAMS("考试安排"),
+    MESSAGES("调课通知"), COURSE_SELECT("选课与抢课"), INFO_CENTER("信息中心");
 
     companion object {
         /** 外部（我的 / 桌面组件）传进来的目标键 → 子页面 */
@@ -54,6 +62,8 @@ fun AcademicHubScreen(
     val mainState by main.state.collectAsStateWithLifecycle()
     val xuexitongState by xuexitongModel.state.collectAsStateWithLifecycle()
     var stack by rememberSaveable { mutableStateOf(listOf(HubPage.HOME.name)) }
+    var librarySeatReq by remember { mutableStateOf<LibrarySeatQueryRequest?>(null) }
+    var libraryRefreshTick by remember { mutableIntStateOf(0) }
     fun go(page: HubPage) { if (stack.lastOrNull() != page.name) stack = stack + page.name }
     fun back() { stack = if (stack.size > 1) stack.dropLast(1) else listOf(HubPage.HOME.name) }
 
@@ -79,7 +89,7 @@ fun AcademicHubScreen(
                 XuexitongWorkListPage(model = xuexitongModel, onBack = ::back)
             } else {
             SettingsPage(
-                title = page.title,
+                title = if (page == HubPage.LIBRARY_SEATS) librarySeatReq?.region?.name ?: page.title else page.title,
                 onBack = if (page == HubPage.HOME) null else ::back,
                 actions = {
                     if (page == HubPage.HOME && xuexitongState.loggedIn && !xuexitongState.sessionExpired) {
@@ -100,20 +110,45 @@ fun AcademicHubScreen(
                         onOpenAccount = onOpenAccount,
                         onOpenWorkList = { go(HubPage.WORK_LIST) },
                         academicSection = {
+                            SettingsSection("图书馆") {
+                                SettingsItem("图书馆", Icons.Outlined.LocalLibrary, "馆藏检索、选座与研讨间预约、借阅查询与防违约提醒") { go(HubPage.LIBRARY) }
+                            }
                             SettingsSection("教务查询与选课") {
                                 SettingsItem("空闲教室", Icons.Outlined.MeetingRoom, "按周次、节次与教学楼查自习教室", divider = true) { go(HubPage.EMPTY_ROOMS) }
                                 SettingsItem("成绩查询", Icons.Outlined.Assessment, "各学期成绩、绩点统计与成绩单导出", divider = true) { go(HubPage.SCORES) }
                                 SettingsItem("考试安排", Icons.Outlined.Quiz, "考试时间、座位号与手动新增考试", divider = true) { go(HubPage.EXAMS) }
                                 SettingsItem("选课与抢课", Icons.Outlined.EventSeat, "可选课程、退课与守护式自动抢课队列", divider = true) { go(HubPage.COURSE_SELECT) }
-                                SettingsItem("调课通知", Icons.Outlined.Campaign, "调课、改课等教务通知") { go(HubPage.MESSAGES) }
+                                SettingsItem("调课通知", Icons.Outlined.Campaign, "调课、改课等教务通知", divider = true) { go(HubPage.MESSAGES) }
+                                SettingsItem("信息中心", Icons.Outlined.Newspaper, "工大新闻、院部通知、宣讲会与双选会聚合") { go(HubPage.INFO_CENTER) }
                             }
                         },
                     )
+                    HubPage.LIBRARY -> LibraryScreen(
+                        defaultAccount = mainState.settings.account,
+                        refreshTick = libraryRefreshTick,
+                        onOpenSeatResult = { req ->
+                            librarySeatReq = req
+                            go(HubPage.LIBRARY_SEATS)
+                        },
+                    )
+                    HubPage.LIBRARY_SEATS -> {
+                        val req = librarySeatReq
+                        if (req != null) {
+                            LibrarySeatResultScreen(
+                                request = req,
+                                defaultAccount = mainState.settings.account,
+                                onBookingSucceeded = { libraryRefreshTick++ },
+                            )
+                        } else {
+                            LaunchedEffect(Unit) { back() }
+                        }
+                    }
                     HubPage.EMPTY_ROOMS -> EmptyRoomsPage(academic, academic.currentTerm, mainState.settings)
                     HubPage.SCORES -> ScoresPage(academic, academic.currentTerm, mainState.settings)
                     HubPage.EXAMS -> ExamsPage(academic, academic.currentTerm, mainState.settings)
                     HubPage.MESSAGES -> MessagesPage(academic)
                     HubPage.COURSE_SELECT -> CourseSelectionScreen(academic.currentTerm, mainState.settings)
+                    HubPage.INFO_CENTER -> InfoCenterScreen()
                     HubPage.WORK_LIST -> Unit
                 }
             }

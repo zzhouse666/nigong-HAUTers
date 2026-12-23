@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- 笔记提醒是「今晚 20:00」这类分钟级时刻，需要精确闹钟；未授权时自动退化为非精确 -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <!-- 强制更新：下载完安装包后拉起系统安装器 -->
@@ -23,6 +25,7 @@
     <queries>
         <package android:name="com.chaoxing.mobile" />
         <package android:name="com.xunmeng.pinduoduo" />
+        <package android:name="com.taobao.taobao" />
         <package android:name="com.cainiao.wireless" />
         <package android:name="com.tencent.mm" />
         <intent>
@@ -131,6 +134,30 @@
             android:exported="false">
             <intent-filter>
                 <action android:name="com.fengkao.timetable.SF_KEEP_ALIVE_TICK" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 图书馆座位提醒、防违约自动取消与定时预约助手回执 -->
+        <receiver
+            android:name=".data.library.LibraryAlarmReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.fengkao.timetable.LIBRARY_ALARM_TICK" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 体育场馆放号提醒回执 -->
+        <receiver
+            android:name=".data.life.VenueReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.fengkao.timetable.VENUE_REMIND_TICK" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />

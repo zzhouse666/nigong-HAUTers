@@ -59,6 +59,61 @@ class TaobaoAdapter constructor() : PlatformAdapter {
     @Volatile
     private var loginSession: TaobaoLoginClient? = null
 
+    /** 官方桌面端扫码登录会话，startQrLogin 建立后由 pollQrLogin 消费 */
+    @Volatile
+    private var qrLoginSession: TaobaoQrLoginClient? = null
+
+    /** 扫码登录轮询对外结果 */
+    sealed class QrPollResult {
+        data object Waiting : QrPollResult()
+        data object Scanned : QrPollResult()
+        data object Expired : QrPollResult()
+        data class Done(val cred: Credential) : QrPollResult()
+        data class RiskCheck(val url: String, val cookieHeader: String) : QrPollResult()
+        data class Failed(val message: String) : QrPollResult()
+    }
+
+    /** 发起淘宝扫码登录：获取桌面页 _csrf 并申请官方登录二维码内容 */
+    suspend fun startQrLogin(): String {
+        val client = TaobaoQrLoginClient(http)
+        val qr = client.generate()
+        qrLoginSession = client
+        return qr.codeContent
+    }
+
+    /** 轮询淘宝扫码状态；确认登录后做 mtop 存活性探测校验 */
+    suspend fun pollQrLogin(): QrPollResult {
+        val client = qrLoginSession ?: return QrPollResult.Failed("扫码会话已关闭")
+        return when (val out = client.poll()) {
+            is TaobaoQrPollOutcome.Waiting -> QrPollResult.Waiting
+            is TaobaoQrPollOutcome.Scanned -> QrPollResult.Scanned
+            is TaobaoQrPollOutcome.Expired -> QrPollResult.Expired
+            is TaobaoQrPollOutcome.Failed -> QrPollResult.Failed(out.message)
+            is TaobaoQrPollOutcome.RiskCheck -> QrPollResult.RiskCheck(out.url, out.cookieHeader)
+            is TaobaoQrPollOutcome.Confirmed -> {
+                qrLoginSession = null
+                val cred = buildSmsCredential(out.cookies, "")
+                val alive = try {
+                    mtop.request(cred, API_ALIVE_PROBE, "1.0", "{}")
+                    true
+                } catch (_: PlatformError.NeedRelogin) {
+                    false
+                }
+                PickupLog.d("TB", "qrLogin complete: unb=${out.cookies["unb"]} probe(alive)=$alive")
+                if (!alive) {
+                    QrPollResult.Failed("扫码登录态校验失败，请刷新二维码重试")
+                } else {
+                    QrPollResult.Done(cred)
+                }
+            }
+        }
+    }
+
+    /** 取消或关闭淘宝扫码登录会话 */
+    fun cancelQrLogin() {
+        qrLoginSession = null
+    }
+
     /** 调试导出：淘宝短信登录链路中间态（未发起时明确标注） */
     fun debugSessionDump(): String {
         val s = loginSession ?: return "loginSession=null（本次启动尚未发起淘宝短信登录）"
@@ -127,12 +182,27 @@ class TaobaoAdapter constructor() : PlatformAdapter {
      * 防止 WebView 侧误判（如 Cookie 未真正刷新）导致落库一个不能用凭据。
      */
     suspend fun completeRiskCheck(webviewCookieHeader: String): Credential {
-        val session = loginSession
-            ?: run {
+        val mergedCookies = when {
+            loginSession != null -> {
+                val c = loginSession!!.mergeWebviewCookies(webviewCookieHeader)
+                loginSession = null
+                c
+            }
+            qrLoginSession != null -> {
+                val c = qrLoginSession!!.cookies
+                webviewCookieHeader.split(';').map { it.trim() }.filter { it.contains("=") }.forEach { kv ->
+                    val i = kv.indexOf('=')
+                    if (i > 0) c[kv.substring(0, i).trim()] = kv.substring(i + 1).trim()
+                }
+                qrLoginSession = null
+                c
+            }
+            else -> {
                 PickupLog.e("TB", "riskcheck complete: loginSession already null (context consumed/expired)")
                 throw PlatformError.ParseFailed(Platform.TAOBAO, "登录会话已失效，请重新发送验证码")
             }
-        val cookies = session.mergeWebviewCookies(webviewCookieHeader)
+        }
+        val cookies = mergedCookies
         if (cookies["cookie2"].isNullOrBlank() || cookies["unb"].isNullOrBlank()) {
             PickupLog.e("TB", "riskcheck complete: cookie missing after merge | cookies=${cookies.header()}")
             throw PlatformError.ParseFailed(
@@ -140,7 +210,6 @@ class TaobaoAdapter constructor() : PlatformAdapter {
                 "风控放行后 Cookie 仍缺 cookie2/unb | cookies=${cookies.header()}",
             )
         }
-        loginSession = null
         val cred = buildSmsCredential(cookies, pendingPhone)
         // 真实可用性探测：unb/cookie2 在但会话可能仍无效，探测失败（NeedRelogin）说明
         // WebView 未真正完成验证，不能把无效凭据当登录成功落库
@@ -163,7 +232,7 @@ class TaobaoAdapter constructor() : PlatformAdapter {
     /** 完整 WebView 网页登录收尾：直接由页面 Cookie 组装 Credential 并做 mtop 存活性校验 */
     suspend fun completeWebViewLogin(webviewCookieHeader: String): Credential {
         val cookies = TaobaoCookieStore()
-        webviewCookieHeader.split("; ").filter { it.contains("=") }.forEach { kv ->
+        webviewCookieHeader.split(';').map { it.trim() }.filter { it.contains("=") }.forEach { kv ->
             val i = kv.indexOf('=')
             if (i > 0) cookies[kv.substring(0, i).trim()] = kv.substring(i + 1).trim()
         }

@@ -151,14 +151,20 @@ class SfAdapter constructor(
     // ============ 登录态校验（sf.md §4.1） ============
 
     override suspend fun checkAlive(cred: Credential): Boolean {
-        // ① 新链路 MIMP 凭据：真调学生寄件列表探活；仅 NeedRelogin 判失效，网络/临时报错上抛由 SessionRepository 保留原态
+        // ① 新链路 MIMP 凭据：优先走官方轻量 ifLogin 探活并自动合并新 Set-Cookie；仅接口结构异常时回退查待取列表
         if (cred.extra["mimp"] == "1") {
             if (cred.token.isBlank()) return false
             return try {
-                mimp.queryStudentWaittingWaybill(cred.token)
-                true
+                mimp.ifLogin(cred.token)
             } catch (_: PlatformError.NeedRelogin) {
                 false
+            } catch (_: PlatformError.ParseFailed) {
+                try {
+                    mimp.queryStudentWaittingWaybill(cred.token)
+                    true
+                } catch (_: PlatformError.NeedRelogin) {
+                    false
+                }
             }
         }
         // ② 旧链路（YJY-Auth 粘贴兜底）：JWT 本地解码 exp（HS256 payload base64url），已过期直接 false，省一次请求（§4.1）

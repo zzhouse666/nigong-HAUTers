@@ -63,6 +63,57 @@ _CAL_RE = re.compile(r"(\d{4})-(\d{4})学年\s*(\d+)\s*学期\s*[（(]\s*(\d{4}-
 
 _USER_CACHE = {}
 
+# 全局 WebVPN 自动代理票据（校外直连失败时由 Kotlin 侧注入 my_client_ticket）
+_WEBVPN_TICKET = ""
+_WEBVPN_KEY = "0b1cb319285fffc4bb476a5a035af054"
+
+
+def set_webvpn_ticket(ticket: str):
+    """Kotlin 侧注入或清空当前进程使用的 WebVPN 会话票据。"""
+    global _WEBVPN_TICKET
+    _WEBVPN_TICKET = (ticket or "").strip()
+
+
+def _encode_vpn_seg(raw: str) -> str:
+    dots = "".join("." + str(ord(ch) + ord(_WEBVPN_KEY[i % 32])) for i, ch in enumerate(raw))
+    return base64.b64encode(dots.encode("ascii")).decode("ascii")
+
+
+def _to_webvpn_url(url: str) -> str:
+    if not url or not _WEBVPN_TICKET:
+        return url
+    try:
+        sp = urlsplit(url)
+        host = (sp.hostname or "").lower()
+        # 仅代理校内业务主机（jwglxt / portal），mapp 统一认证自身走公网，webvpn 不二次嵌套
+        if host not in ("jwglxt.haut.edu.cn", "portal.haut.edu.cn"):
+            return url
+        host_port = f"{host}:{sp.port}" if sp.port and not ((sp.scheme == "https" and sp.port == 443) or (sp.scheme == "http" and sp.port == 80)) else host
+        path = sp.path or "/"
+        query = f"?{sp.query}" if sp.query else ""
+        return f"https://webvpn.haut.edu.cn/webvpn/{_encode_vpn_seg('https')}/{_encode_vpn_seg(host_port)}{path}{query}"
+    except Exception:
+        return url
+
+
+def _wrap_webvpn_session(sess: requests.Session) -> requests.Session:
+    """为 requests.Session 挂载按需 WebVPN 重写钩子：默认直连，有票据时自动改写内网域名并附带票据 Cookie。"""
+    if getattr(sess, "_webvpn_wrapped", False):
+        return sess
+    orig_request = sess.request
+
+    def wrapped_request(method, url, *args, **kwargs):
+        ticket = _WEBVPN_TICKET
+        target_url = _to_webvpn_url(str(url)) if ticket else str(url)
+        if ticket and target_url != str(url):
+            sess.cookies.set("my_client_ticket", ticket, domain="haut.edu.cn", path="/")
+            kwargs.setdefault("verify", False)
+        return orig_request(method, target_url, *args, **kwargs)
+
+    sess.request = wrapped_request
+    sess._webvpn_wrapped = True
+    return sess
+
 # 会话持久化：进程被杀后仍能复用，避免每次冷启动都重新登录（也少一次风控暴露）
 _STORAGE_DIR = ""
 _SESSION_MAX_AGE = 14 * 24 * 3600
@@ -184,7 +235,7 @@ def _session_alive(user) -> bool:
 
 
 def _new_school():
-    return SchoolClient(
+    return _WebVpnSchoolClient(
         HOST,
         port=443,
         ssl=True,
@@ -192,6 +243,20 @@ def _new_school():
         timeout=20,
         url_endpoints=URL_ENDPOINTS,
     )
+
+
+class _WebVpnSchoolClient(SchoolClient):
+    """在 school_sdk 会话创建时挂载 WebVPN 代理钩子，其余行为完全保持原样。"""
+
+    def user_login_with_cookies(self, cookies, **kwargs):
+        u = super().user_login_with_cookies(cookies, **kwargs)
+        _wrap_webvpn_session(u._http)
+        return u
+
+    def user_login(self, account: str, password: str, **kwargs):
+        u = super().user_login(account, password, **kwargs)
+        _wrap_webvpn_session(u._http)
+        return u
 
 
 def _normalize_haut_url(url: str) -> str:
@@ -353,7 +418,7 @@ def _login_via_portal(account: str, password: str):
     jh_login_url = BASE + "/sso/jhlogin"
     jh_service = "http://jwglxt.haut.edu.cn/sso/jhlogin"
 
-    sess = requests.Session()
+    sess = _wrap_webvpn_session(requests.Session())
     sess.verify = False
     sess.headers.update({
         "User-Agent": (

@@ -36,13 +36,18 @@ data class DormWaterDetail(
     val room: String,
     val verify: String,
     val device: String,
-    val remainYuan: Double?,
+    val remainKwh: Double?,
+    val unitPrice: Double = DormUtilityClient.FIXED_UNIT_PRICE,
     val todayKwh: Double?,
     val price: String,
     val boughtYuan: Double?,
     val week: List<Pair<String, String>>,
     val month: List<Pair<String, String>>,
-)
+) {
+    /** 完美校园不直接返回元余额，按固定电价 0.56 元/度折算约合余额 */
+    val remainYuan: Double?
+        get() = remainKwh?.let { it * unitPrice }
+}
 
 /**
  * 宿舍电费查询客户端（完美校园 https://xqh5.17wanxiao.com，河工大 customerCode = 43）。
@@ -65,10 +70,14 @@ class DormUtilityClient(context: Context) {
 
     fun saveSid(sid: String) = prefs.edit().putString("sid", sid.trim()).apply()
 
-    fun savedThresholdYuan(): Double = prefs.getFloat("threshold_yuan", 15f).toDouble()
+    fun savedThresholdKwh(): Double = when {
+        prefs.contains("threshold_kwh") -> prefs.getFloat("threshold_kwh", 15f).toDouble()
+        prefs.contains("threshold_yuan") -> prefs.getFloat("threshold_yuan", 15f).toDouble()
+        else -> 15.0
+    }
 
-    fun saveThresholdYuan(yuan: Double) =
-        prefs.edit().putFloat("threshold_yuan", yuan.toFloat().coerceIn(0f, 500f)).apply()
+    fun saveThresholdKwh(kwh: Double) =
+        prefs.edit().putFloat("threshold_kwh", kwh.toFloat().coerceIn(0f, 9999f)).apply()
 
     fun fetchRooms(sid: String): Result<List<DormRoom>> {
         val clean = sid.trim()
@@ -156,7 +165,8 @@ class DormUtilityClient(context: Context) {
                 room = room,
                 verify = inner.optString("roomverify", verify),
                 device = mod?.optString("devicename").orEmpty().ifBlank { "智能电控" },
-                remainYuan = parseNum(mod?.opt("odd")),
+                remainKwh = parseNum(mod?.opt("odd")),
+                unitPrice = FIXED_UNIT_PRICE,
                 todayKwh = parseNum(mod?.opt("todayuse")),
                 price = mod?.optString("price").orEmpty(),
                 boughtYuan = parseNum(mod?.opt("sumbuy")),
@@ -169,9 +179,9 @@ class DormUtilityClient(context: Context) {
     }
 
     private fun checkLowBalanceAlert(detail: DormWaterDetail) {
-        val remain = detail.remainYuan ?: return
-        val threshold = savedThresholdYuan()
-        if (threshold <= 0.0 || remain >= threshold) return
+        val remainKwh = detail.remainKwh ?: return
+        val threshold = savedThresholdKwh()
+        if (threshold <= 0.0 || remainKwh >= threshold) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(appContext, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
@@ -181,7 +191,7 @@ class DormUtilityClient(context: Context) {
         val nm = appContext.getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && nm != null) {
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "宿舍电费欠费提醒", NotificationManager.IMPORTANCE_HIGH),
+                NotificationChannel(CHANNEL_ID, "宿舍电量不足提醒", NotificationManager.IMPORTANCE_HIGH),
             )
         }
         val pi = PendingIntent.getActivity(
@@ -193,10 +203,14 @@ class DormUtilityClient(context: Context) {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        val remainYuan = detail.remainYuan ?: (remainKwh * FIXED_UNIT_PRICE)
         val n = NotificationCompat.Builder(appContext, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_notice)
-            .setContentTitle("宿舍电费余额不足提醒")
-            .setContentText("${detail.room} 当前剩余 ${"%.2f".format(remain)} 元（低于预警 ${"%.0f".format(threshold)} 元），记得及时充值")
+            .setContentTitle("宿舍电量不足提醒")
+            .setContentText(
+                "${detail.room} 当前剩余 ${"%.1f".format(remainKwh)} 度" +
+                    "（约 ${"%.2f".format(remainYuan)} 元，低于预警 ${"%.0f".format(threshold)} 度），记得及时充值",
+            )
             .setContentIntent(pi)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -252,6 +266,8 @@ class DormUtilityClient(context: Context) {
         const val ENDPOINT = "https://xqh5.17wanxiao.com/smartWaterAndElectricityService/SWAEServlet"
         const val H5_URL = "https://xqh5.17wanxiao.com/userwaterelecmini/index.html"
         const val HAUT_CUSTOMER_CODE = 43
+        /** 河工大固定电价（元/度），用于将剩余度数折算为约合余额 */
+        const val FIXED_UNIT_PRICE = 0.56
         private const val CHANNEL_ID = "dorm_utility_alert"
         private const val UA = "Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 " +
             "(KHTML, like Gecko) Version/4.0 Chrome/127.0.6533.103 Mobile Safari/537.36 Wanxiao/5.8.6"

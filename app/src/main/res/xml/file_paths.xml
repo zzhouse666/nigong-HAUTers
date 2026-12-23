@@ -4,6 +4,8 @@
     <cache-path name="update" path="update/" />
     <!-- 拼多多登录二维码临时分享图片 -->
     <cache-path name="pdd_qr" path="pdd_qr/" />
+    <!-- 淘宝登录二维码临时分享图片 -->
+    <cache-path name="tb_qr" path="tb_qr/" />
     <!-- 导出的运行日志 -->
     <cache-path name="logs" path="logs/" />
     <!-- 导出的成绩单图片与第二课堂学时表 -->

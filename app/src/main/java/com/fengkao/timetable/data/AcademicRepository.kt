@@ -30,15 +30,41 @@ class AcademicRepository(
         val password = runCatching { Crypto.decrypt(s.passwordEnc) }.getOrNull().orEmpty()
         val bridge = PythonBridge.bridge(context)
         val args = arrayOf(s.account, password, *extra)
-        PythonBridge.mutex.withLock {
+        val app = context.applicationContext as? com.fengkao.timetable.TimetableApp
+
+        suspend fun runOnce(): String = PythonBridge.mutex.withLock {
             try {
                 bridge.callAttr(function, *args).toJava(String::class.java)
             } catch (e: PyException) {
-                // Python 侧抛出的业务异常：原样带出消息（如「登录已失效」「通知地址无效」）
                 val raw = e.message.orEmpty()
                 throw IllegalStateException(raw.substringAfter(": ", raw).ifBlank { "教务查询失败" })
             }
         }
+
+        try {
+            runOnce()
+        } catch (firstErr: IllegalStateException) {
+            val webVpn = app?.container?.webVpn
+            if (webVpn != null && looksLikeNetworkOrVpnBlock(firstErr.message)) {
+                val ticket = webVpn.ensureTicket(s.account).getOrNull()
+                if (!ticket.isNullOrBlank()) {
+                    PythonBridge.mutex.withLock {
+                        runCatching { bridge.callAttr("set_webvpn_ticket", ticket) }
+                        runCatching { bridge.callAttr("invalidate_user", s.account) }
+                    }
+                    return@withContext runOnce()
+                }
+            }
+            throw firstErr
+        }
+    }
+
+    private fun looksLikeNetworkOrVpnBlock(msg: String?): Boolean {
+        val m = msg.orEmpty().lowercase()
+        return listOf(
+            "timeout", "timed out", "connection", "resolve", "max retries",
+            "网络", "超时", "连接", "vpn", "权限", "无法访问", "unreachable",
+        ).any { m.contains(it) }
     }
 
     /** 学籍信息（仅学业身份字段，隐私内容 Python 侧不会返回） */

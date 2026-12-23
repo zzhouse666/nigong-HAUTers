@@ -321,6 +321,8 @@ class PddQrClient constructor(
 
     private suspend fun anti(): String = try {
         antiContent.generate()
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
     } catch (e: Exception) {
         throw PlatformError.ParseFailed(Platform.PDD, "anti-content 生成失败：${e.message}")
     }

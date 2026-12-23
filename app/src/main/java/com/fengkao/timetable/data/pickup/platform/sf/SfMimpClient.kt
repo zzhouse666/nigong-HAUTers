@@ -114,6 +114,52 @@ internal class SfMimpClient(
         }
     }
 
+    // ============ ②.5 轻量会话探活（官方 ifLogin 端点，供后台保活使用） ============
+
+    /**
+     * POST /mcs-mimp/ifLogin body {}（固定密钥签名 + 全量 Cookie）。
+     * 服务端返回 {"success":true,"obj":{"loginStatus":1,...}}；顺带合并可能下发的新 Set-Cookie。
+     * 返回 true = 会话有效；false = 明确失效；网络/临时非鉴权错误上抛避免误杀。
+     */
+    suspend fun ifLogin(cookieHeader: String): Boolean = withContext(Dispatchers.IO) {
+        val ts = System.currentTimeMillis()
+        val signature = SfSigner.md5Hex("token=$MIMP_SECRET&timestamp=$ts&sysCode=$MIMP_SYS_CODE")
+        val req = Request.Builder()
+            .url(MIMP_IF_LOGIN)
+            .post("{}".toRequestBody(JSON_MEDIA))
+            .header("User-Agent", UA)
+            .header("Accept", "application/json, text/plain, */*")
+            .header("timestamp", ts.toString())
+            .header("signature", signature)
+            .header("sysCode", MIMP_SYS_CODE)
+            .header("channel", MIMP_CHANNEL)
+            .header("platform", MIMP_PLATFORM)
+            .header("Origin", MIMP_ORIGIN)
+            .header("Referer", MIMP_REFERER)
+            .header("Cookie", cookieHeader)
+            .build()
+        val env = exec(req, cookieHeader)
+        if (env.optBool("success") == true) {
+            val obj = env["obj"] as? JsonObject ?: return@withContext false
+            val statusStr = (obj["loginStatus"] as? JsonPrimitive)?.contentOrNull?.trim()
+            return@withContext when {
+                statusStr == null -> true
+                statusStr == "1" || statusStr.equals("true", ignoreCase = true) -> true
+                statusStr == "-1" || statusStr == "0" || statusStr.equals("false", ignoreCase = true) -> false
+                else -> false
+            }
+        }
+        val errCode = env.optStr("errorCode").orEmpty().trim()
+        val errMsg = (env.optStr("errorMessage") ?: env.optStr("message")).orEmpty().trim()
+        val isAuthExpired = errCode.uppercase() in AUTH_EXPIRED_CODES ||
+            AUTH_EXPIRED_KEYWORDS.any { errMsg.contains(it, ignoreCase = true) }
+        if (isAuthExpired) {
+            PickupLog.w("SF", "ifLogin 判定失效：code=$errCode msg=$errMsg")
+            return@withContext false
+        }
+        throw PlatformError.ParseFailed(Platform.SF, "顺丰 ifLogin 异常：${errMsg.ifBlank { errCode }}")
+    }
+
     // ============ ③ 待取快递列表（sf.md §5.3，2026-09-30 实测） ============
 
     /**
@@ -207,7 +253,13 @@ internal class SfMimpClient(
             if (!r.isSuccessful) throw PlatformError.NetworkError(Platform.SF, IOException("HTTP ${r.code}"))
             val setCookies = r.headers("Set-Cookie")
             val bodyText = r.body?.string().orEmpty()
-            val redirectedToLogin = r.request.url.encodedPath.contains("login", ignoreCase = true)
+            // 仅在真实发生重定向并落到登录页，或返回 HTML 登录壳时才判 NeedRelogin；
+            // 不能对当前请求 URL 本身用 contains("login")，否则 /mcs-mimp/ifLogin 会被误杀
+            val path = r.request.url.encodedPath
+            val redirectedToLogin = r.priorResponse != null &&
+                (path.endsWith("/login", ignoreCase = true) ||
+                    path.contains("/login/", ignoreCase = true) ||
+                    path.contains("login.html", ignoreCase = true))
             if (redirectedToLogin || bodyText.trimStart().startsWith("<")) {
                 PickupLog.w("SF", "MIMP 响应跳转登录/HTML：http=${r.code} url=${r.request.url}")
                 throw PlatformError.NeedRelogin(Platform.SF)
@@ -293,6 +345,7 @@ internal class SfMimpClient(
 
     companion object {
         private const val MIMP_BASE = "https://mcs-mimp-web.sf-express.com"
+        private const val MIMP_IF_LOGIN = "$MIMP_BASE/mcs-mimp/ifLogin"
         private const val MIMP_CREATE_IDENTITY_CODE =
             "$MIMP_BASE/mcs-mimp/commonPost/~memberManage~studentService~createIdentityCode"
         private const val MIMP_QUERY_WAITTING_WAYBILL =
@@ -316,7 +369,7 @@ internal class SfMimpClient(
         private val JSON_MEDIA = "application/json;charset=UTF-8".toMediaType()
 
         private val AUTH_EXPIRED_CODES = setOf(
-            "401", "10001", "10002", "100111", "NOT_LOGIN", "USER_NOT_LOGIN", "SESSION_EXPIRED", "S0001",
+            "401", "10001", "10002", "100011", "100111", "NOT_LOGIN", "USER_NOT_LOGIN", "SESSION_EXPIRED", "S0001",
         )
         private val AUTH_EXPIRED_KEYWORDS = listOf(
             "登录", "失效", "超时", "未认证", "会话", "session", "login", "token",

@@ -37,8 +37,8 @@ android {
         applicationId = "com.haut.lovez"
         minSdk = 26
         targetSdk = 36
-        versionCode = 37
-        versionName = "1.0.20"
+        versionCode = 38
+        versionName = "1.0.21"
         // 坚果云（配置与文本源）：账号与应用密码只存在于本机 local.properties，编译期 XOR 混淆后注入
         val webdavUser = localProp("webdav.user")
         val webdavPass = localProp("webdav.password")

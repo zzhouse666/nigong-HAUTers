@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import java.io.IOException
 
 sealed interface XuexitongRefresh {
@@ -46,7 +47,47 @@ class XuexitongRepository(context: Context) {
 
     fun phone(): String = store.phone()
 
-    fun hasSession(): Boolean = store.phone().isNotBlank() && store.cookies().isNotBlank()
+    fun hasSession(): Boolean = store.phone().isNotBlank() && (store.cookies().isNotBlank() || !store.password().isNullOrBlank())
+
+    /**
+     * 当复用学习通会话的业务子模块（如体育场馆）碰到 Cookie 过期时，
+     * 若本机存有学习通账号与加密密码，自动静默重登一次刷新 Cookie。
+     */
+    suspend fun reloginIfSaved(): Boolean = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            val phone = store.phone().trim()
+            val pwd = store.password().orEmpty()
+            if (phone.isBlank() || pwd.isBlank()) return@withContext false
+            val res = api.login(phone, pwd)
+            if (res.ok) {
+                store.saveCookies(cookieJar.dump())
+                store.setSessionExpired(false)
+                true
+            } else {
+                false
+            }
+        }
+    }
+
+    /**
+     * 供体育场馆等复用学习通（passport2 / .chaoxing.com）登录态的子模块读取 Cookie 请求头。
+     * 仅对 chaoxing.com 域生效，避免将学习通凭据泄露给其它站点。
+     */
+    fun cookieHeaderFor(url: String): String {
+        val target = runCatching { url.toHttpUrl() }.getOrNull() ?: return ""
+        if (!target.host.endsWith("chaoxing.com", ignoreCase = true)) return ""
+        val merged = LinkedHashMap<String, String>()
+        cookieJar.loadForRequest(target).forEach { merged[it.name] = it.value }
+        // 若部分旧会话按 hostOnly 落在 passport2.chaoxing.com，补齐同系认证字段
+        val passportCookies = cookieJar.loadForRequest("https://passport2.chaoxing.com/".toHttpUrl())
+        val authKeys = setOf("_uid", "UID", "fid", "uf", "_d", "vc3", "lv", "DSSTASH_LOG", "k8s", "route", "jrose", "sso_puid", "fanyamoocs")
+        passportCookies.forEach { cookie ->
+            if (cookie.name in authKeys && !merged.containsKey(cookie.name)) {
+                merged[cookie.name] = cookie.value
+            }
+        }
+        return merged.entries.joinToString("; ") { "${it.key}=${it.value}" }
+    }
 
     fun sessionExpired(): Boolean = store.sessionExpired()
 

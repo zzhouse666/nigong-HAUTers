@@ -25,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -74,6 +75,13 @@ fun ProfileScreen(
     var exportedLog by remember { mutableStateOf<java.io.File?>(null) }
     var logExporting by remember { mutableStateOf(false) }
     var pendingNotifAction by remember { mutableStateOf<String?>(null) }
+    var showBgPermGuide by rememberSaveable { mutableStateOf(false) }
+    var bgPermDontAskAgain by rememberSaveable { mutableStateOf(false) }
+    val appContainer = remember(context) {
+        (context.applicationContext as com.fengkao.timetable.TimetableApp).container
+    }
+    val webVpn = appContainer.webVpn
+    var unifiedAuthVersion by remember { mutableIntStateOf(0) }
     val notifPermLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
@@ -81,7 +89,13 @@ fun ProfileScreen(
         pendingNotifAction = null
         if (granted) {
             when (action) {
-                "remind" -> viewModel.setClassRemindEnabled(true)
+                "remind" -> {
+                    viewModel.setClassRemindEnabled(true)
+                    if (com.fengkao.timetable.ui.common.BackgroundPermissionHelper.shouldAutoPrompt(context)) {
+                        bgPermDontAskAgain = true
+                        showBgPermGuide = true
+                    }
+                }
                 "countdown" -> viewModel.setOngoingCountdownEnabled(true)
             }
         } else {
@@ -129,7 +143,24 @@ fun ProfileScreen(
                         SettingsItem("同步与数据", Icons.Outlined.Sync, "教务同步、自动更新") { go(ProfilePage.SYNC) }
                     }
                     val pickupLoggedCount = pickupState.loginStates.values.count { it.loggedIn }
+                    val unifiedSaved = remember(unifiedAuthVersion, s.account) { webVpn.hasCredentials(s.account) }
+                    val unifiedTicketOk = remember(unifiedAuthVersion) { webVpn.hasValidTicket() }
                     SettingsSection("账号与服务") {
+                        SettingsItem(
+                            "统一身份认证",
+                            Icons.Outlined.VpnKey,
+                            subtitle = "校外 WebVPN 与图书馆统一登录",
+                            value = when {
+                                unifiedTicketOk -> "VPN 已连通"
+                                unifiedSaved -> "已保存账密"
+                                else -> "未配置"
+                            },
+                            valueColor = when {
+                                unifiedTicketOk || unifiedSaved -> BrandGreen
+                                else -> InkGray
+                            },
+                            divider = true,
+                        ) { go(ProfilePage.UNIFIED_AUTH) }
                         SettingsItem(
                             "学习通账号",
                             Icons.Outlined.Assignment,
@@ -166,6 +197,11 @@ fun ProfileScreen(
                     }
                 }
                 ProfilePage.PICKUP -> PickupAccountScreen(pickupModel)
+                ProfilePage.UNIFIED_AUTH -> UnifiedAuthManagePage(
+                    webVpn = webVpn,
+                    defaultAccount = s.account,
+                    onChanged = { unifiedAuthVersion++ },
+                )
                 ProfilePage.ACCOUNT -> {
                     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -198,6 +234,10 @@ fun ProfileScreen(
                                     notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                                 } else {
                                     viewModel.setClassRemindEnabled(enabled)
+                                    if (enabled && com.fengkao.timetable.ui.common.BackgroundPermissionHelper.shouldAutoPrompt(context)) {
+                                        bgPermDontAskAgain = true
+                                        showBgPermGuide = true
+                                    }
                                 }
                             },
                             divider = true,
@@ -231,7 +271,18 @@ fun ProfileScreen(
                                     viewModel.setOngoingCountdownEnabled(enabled)
                                 }
                             },
+                            divider = true,
                         )
+                        SettingsItem(
+                            "后台无限制电池权限引导",
+                            Icons.Outlined.BatterySaver,
+                            subtitle = "避免夜间/后台杀进程导致课前提醒漏响（支持全安卓机型）",
+                            value = if (com.fengkao.timetable.ui.common.BackgroundPermissionHelper.isBatteryOptimizationIgnored(context)) "已放行 ✓" else "去设置",
+                            valueColor = if (com.fengkao.timetable.ui.common.BackgroundPermissionHelper.isBatteryOptimizationIgnored(context)) BrandGreen else DangerFg,
+                        ) {
+                            bgPermDontAskAgain = false
+                            showBgPermGuide = true
+                        }
                     }
                     SettingsSection { SettingsItem("管理已添加课程", Icons.AutoMirrored.Outlined.List) { go(ProfilePage.COURSES) } }
                 }
@@ -329,6 +380,11 @@ fun ProfileScreen(
         }
         }
         ProfileEditors(editor, s, start, viewModel) { editor = null }
+        com.fengkao.timetable.ui.common.BackgroundPermissionGuideDialog(
+            visible = showBgPermGuide,
+            showDontAskAgain = bgPermDontAskAgain,
+            onDismiss = { showBgPermGuide = false },
+        )
         if (showWidgetCenter) {
             com.fengkao.timetable.ui.widget.WidgetCenterSheet(onDismiss = { showWidgetCenter = false })
         }
@@ -388,3 +444,114 @@ fun ProfileScreen(
 }
 
 private fun hostOf(url: String) = runCatching { java.net.URI(url).host ?: url }.getOrDefault(url)
+
+@Composable
+private fun UnifiedAuthManagePage(
+    webVpn: com.fengkao.timetable.data.network.WebVpnManager,
+    defaultAccount: String,
+    onChanged: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var account by rememberSaveable { mutableStateOf(webVpn.savedAccount(defaultAccount)) }
+    var password by remember { mutableStateOf(webVpn.savedPassword()) }
+    var passwordVisible by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var statusMsg by remember { mutableStateOf<String?>(null) }
+    var hasTicket by remember { mutableStateOf(webVpn.hasValidTicket()) }
+
+    SettingsSection("统一身份认证账号（本机加密保存）") {
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                "河工大统一身份认证账号密码将使用 Android Keystore AES-GCM 加密保存在本机，用于校外 WebVPN、教务兜底与图书馆一键登录。",
+                fontSize = 12.5.sp,
+                lineHeight = 18.sp,
+                color = InkGray,
+            )
+            OutlinedTextField(
+                value = account,
+                onValueChange = { account = it },
+                label = { Text("统一认证学号") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = password,
+                onValueChange = { password = it },
+                label = { Text("统一身份认证密码") },
+                singleLine = true,
+                visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                trailingIcon = {
+                    IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                        Icon(
+                            if (passwordVisible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                            contentDescription = if (passwordVisible) "隐藏密码" else "显示密码",
+                            tint = InkGray,
+                        )
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Button(
+                    onClick = {
+                        if (account.isBlank() || password.isBlank()) {
+                            Toast.makeText(context, "请填写学号与统一认证密码", Toast.LENGTH_SHORT).show()
+                            return@Button
+                        }
+                        busy = true
+                        statusMsg = null
+                        scope.launch {
+                            val res = webVpn.login(account, password)
+                            busy = false
+                            hasTicket = webVpn.hasValidTicket()
+                            onChanged()
+                            res.onSuccess {
+                                statusMsg = "WebVPN 与统一身份认证登录成功 ✓"
+                            }.onFailure {
+                                statusMsg = "登录失败：${it.message}"
+                            }
+                        }
+                    },
+                    enabled = !busy,
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandGreen, contentColor = Color.White),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(if (busy) "验证中…" else "保存并登录 WebVPN")
+                }
+                OutlinedButton(
+                    onClick = {
+                        webVpn.clearCredentials()
+                        password = ""
+                        hasTicket = false
+                        statusMsg = "已清除统一身份认证与 WebVPN 会话"
+                        onChanged()
+                    },
+                    enabled = !busy,
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    Text("清除", color = DangerFg)
+                }
+            }
+            Text(
+                text = "当前 WebVPN 状态：" + if (hasTicket) "已取得有效会话票据（校外自动兜底就绪）" else "尚未登录（校外触发时将自动按上方凭据登录）",
+                fontSize = 12.sp,
+                color = if (hasTicket) BrandGreen else InkGray,
+            )
+            statusMsg?.let { msg ->
+                Text(
+                    msg,
+                    fontSize = 12.5.sp,
+                    color = if (msg.contains("失败")) DangerFg else BrandGreen,
+                )
+            }
+        }
+    }
+}

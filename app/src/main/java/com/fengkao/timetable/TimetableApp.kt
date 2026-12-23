@@ -7,7 +7,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.PowerManager
 import android.os.SystemClock
+import androidx.core.content.ContextCompat
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -29,6 +31,8 @@ import com.fengkao.timetable.data.pickup.PickupGraph
 import com.fengkao.timetable.data.pickup.model.Platform
 import com.fengkao.timetable.data.pickup.model.PlatformError
 import com.fengkao.timetable.data.pickup.platform.api.PickupLog
+import com.fengkao.timetable.data.library.LibraryClient
+import com.fengkao.timetable.data.network.WebVpnManager
 import com.fengkao.timetable.data.xuexitong.XuexitongRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +58,10 @@ class AppContainer(context: Context) {
         PickupGraph.init(appContext)
         PickupGraph
     }
+    /** 统一身份认证 + 校外 WebVPN 自动通道 */
+    val webVpn = WebVpnManager(appContext, settings)
+    /** 图书馆全套客户端（全应用单例，接入 WebVPN 与统一认证缓存） */
+    val library = LibraryClient(appContext, webVpn)
     /** 校园网自动认证全局控制器 */
     val campusNet = CampusNetManager(appContext)
     /** 倒数日本地仓库（与桌面小部件共享） */
@@ -86,6 +94,8 @@ class TimetableApp : Application() {
         Thread {
             runCatching { com.fengkao.timetable.notify.NoteReminders.reschedule(this) }
             runCatching { com.fengkao.timetable.notify.ClassReminders.rescheduleSoon(this) }
+            runCatching { com.fengkao.timetable.data.library.LibraryAutomation.reschedulePlans(this) }
+            runCatching { com.fengkao.timetable.data.life.VenueReminderScheduler.rescheduleAll(this) }
         }.start()
     }
 
@@ -171,9 +181,14 @@ class SfKeepAliveReceiver : BroadcastReceiver() {
         }
         if (action == SfKeepAliveScheduler.ACTION_SF_KEEP_ALIVE) {
             val pending = goAsync()
+            val pm = app.getSystemService(Context.POWER_SERVICE) as? PowerManager
+            // 申请限时 WakeLock，防止系统唤醒接收器后 50ms 内立即再次冻死网络线程
+            val wl = pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "nigong:sf_alarm_wl")
+                ?.apply { setReferenceCounted(false) }
+            runCatching { wl?.acquire(20_000L) }
             SfKeepAliveScheduler.bgScope.launch {
                 try {
-                    withTimeout(15_000L) {
+                    withTimeout(18_000L) {
                         val keepGoing = SfKeepAliveScheduler.runKeepAlive(app, source = "Alarm")
                         if (keepGoing) {
                             SfKeepAliveScheduler.scheduleNextAlarm(app)
@@ -183,6 +198,7 @@ class SfKeepAliveReceiver : BroadcastReceiver() {
                     PickupLog.w("SF", "[Alarm] 保活执行超时或异常：${e.message}")
                     SfKeepAliveScheduler.scheduleNextAlarm(app)
                 } finally {
+                    runCatching { if (wl?.isHeld == true) wl.release() }
                     pending.finish()
                 }
             }
@@ -194,8 +210,8 @@ object SfKeepAliveScheduler {
     private const val WORK_NAME = "sf_mimp_keep_alive"
     const val ACTION_SF_KEEP_ALIVE = "com.fengkao.timetable.SF_KEEP_ALIVE_TICK"
     private const val RC_ALARM = 7401
-    private const val ALARM_INTERVAL_MS = 20 * 60_000L
-    private const val MIN_KEEP_ALIVE_GAP_MS = 10 * 60_000L
+    private const val ALARM_INTERVAL_MS = 12 * 60_000L
+    private const val MIN_KEEP_ALIVE_GAP_MS = 6 * 60_000L
 
     internal val bgScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val keepAliveMutex = Mutex()
@@ -225,13 +241,14 @@ object SfKeepAliveScheduler {
         }
     }
 
-    /** 顺丰短信登录成功后立即激活强保活周期与 20 分钟闹钟 */
+    /** 顺丰短信登录成功后立即激活静默保活周期与 12 分钟闹钟（不弹常驻通知横幅） */
     fun onSfLoggedIn(context: Context) {
+        val app = context.applicationContext
         lastTouchAt = System.currentTimeMillis()
-        ensure(context.applicationContext)
+        ensure(app)
     }
 
-    /** 切回前台时非阻塞轻量续期（共享 10 分钟节流，避免短时间重复请求） */
+    /** 切回前台时非阻塞轻量续期（共享 6 分钟节流） */
     fun touchIfNeeded(context: Context) {
         val app = context.applicationContext
         PickupGraph.init(app)
@@ -276,8 +293,8 @@ object SfKeepAliveScheduler {
     }
 
     /**
-     * 共享保活执行体：返回 true 表示凭据仍处于保活状态（可继续排下一次闹钟）；
-     * 返回 false 表示无凭据或已明确失效，应暂停后台闹钟直至用户重新登录。
+     * 共享保活执行体：返回 true 表示凭据仍处于保活状态（可继续排下一次闹钟/守护循环）；
+     * 返回 false 表示无凭据或已二次确认失效，应暂停后台保活直至用户重新登录。
      */
     internal suspend fun runKeepAlive(
         context: Context,
@@ -300,29 +317,56 @@ object SfKeepAliveScheduler {
         if (now - lastTouchAt < minGapMs) {
             return@withLock true
         }
-        return@withLock try {
-            val alive = PickupGraph.sf.checkAlive(cred)
-            if (alive) {
+        suspend fun probeOnce(target: com.fengkao.timetable.data.pickup.model.Credential): Boolean? = try {
+            PickupGraph.sf.checkAlive(target)
+        } catch (_: PlatformError.NeedRelogin) {
+            false
+        } catch (e: Exception) {
+            PickupLog.w("SF", "[$source] 保活网络异常：${e.message}")
+            null
+        }
+        val first = probeOnce(cred)
+        if (first == true) {
+            lastTouchAt = System.currentTimeMillis()
+            session.markAlive(Platform.SF)
+            PickupLog.i("SF", "[$source] 保活成功")
+            return@withLock true
+        }
+        if (first == null) {
+            return@withLock true
+        }
+        // 首次返回失效时等待 2.5 秒并重取最新落盘凭据做二次确认，避免并发刷新/瞬时抖动误杀
+        PickupLog.w("SF", "[$source] 首次探活返回失效，2.5s 后二次确认…")
+        kotlinx.coroutines.delay(2500L)
+        val latestCred = session.credentials.value[Platform.SF]
+        if (latestCred == null || latestCred.extra["mimp"] != "1" || latestCred.token.isBlank()) {
+            cancel(app)
+            return@withLock false
+        }
+        val second = probeOnce(latestCred)
+        return@withLock when (second) {
+            true -> {
                 lastTouchAt = System.currentTimeMillis()
                 session.markAlive(Platform.SF)
-                PickupLog.i("SF", "[$source] 保活成功")
+                PickupLog.i("SF", "[$source] 二次确认保活成功")
                 true
-            } else {
+            }
+            null -> {
+                PickupLog.w("SF", "[$source] 二次确认遇到网络异常，暂保留登录态")
+                true
+            }
+            false -> {
                 session.markNeedRelogin(Platform.SF)
-                PickupLog.w("SF", "[$source] 检测到顺丰登录已失效，暂停后台保活直至重登")
+                PickupLog.w("SF", "[$source] 二次确认顺丰登录已失效，暂停后台保活直至重登")
                 cancel(app)
                 false
             }
-        } catch (_: PlatformError.NeedRelogin) {
-            session.markNeedRelogin(Platform.SF)
-            PickupLog.w("SF", "[$source] 检测到顺丰登录已失效，暂停后台保活直至重登")
-            cancel(app)
-            false
-        } catch (e: Exception) {
-            // 网络波动不标记失效，保留闹钟等待下一周期或前台刷新
-            PickupLog.w("SF", "[$source] 保活网络异常：${e.message}")
-            true
         }
+    }
+
+    internal fun hasActiveMimpCred(context: Context): Boolean {
+        PickupGraph.init(context.applicationContext)
+        return hasActiveMimpCred()
     }
 
     private fun hasActiveMimpCred(): Boolean {

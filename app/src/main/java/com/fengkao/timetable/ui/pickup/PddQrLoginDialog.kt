@@ -35,11 +35,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,12 +71,25 @@ fun PddQrLoginDialog(
     state: com.fengkao.timetable.ui.pickup.MineUiState,
     onVerifySms: (String) -> Unit,
     onAnswerQuiz: (List<String>) -> Unit = {},
+    onCheckNow: () -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val lifecycleOwner = LocalLifecycleOwner.current
     var smsCode by remember { mutableStateOf("") }
+
+    // 从拼多多 App 切回本页时立刻唤醒一次扫码状态检查
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                onCheckNow()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     // 二维码内容 → Bitmap（zxing core，与身份码条码渲染同库）
     val qrBitmap: Bitmap? = remember(state.pddQrContent) {
@@ -147,6 +164,9 @@ fun PddQrLoginDialog(
                             },
                             modifier = Modifier.weight(1f),
                         ) { Text("保存到相册") }
+                    }
+                    TextButton(onClick = onCheckNow) {
+                        Text("我已扫码确认，立即检查")
                     }
                 } ?: run {
                     Text("正在生成二维码…", style = MaterialTheme.typography.bodyMedium)

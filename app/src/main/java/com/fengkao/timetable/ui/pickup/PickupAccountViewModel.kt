@@ -48,6 +48,10 @@ data class MineUiState(
     val tbRiskUrl: String? = null,
     val tbRiskIsFullLogin: Boolean = false,
     val tbWebviewCookies: List<Pair<String, String>> = emptyList(), // (url, setCookie串) 预置注入
+    // ---- 淘宝官方扫码 / 一键授权登录（绕过 H5 空白「注册时间」验证页）----
+    val tbQrOpen: Boolean = false,
+    val tbQrContent: String? = null,
+    val tbQrHint: String? = null,
 )
 
 /**
@@ -144,12 +148,44 @@ class PickupAccountViewModel constructor(
 
     // ---------- 拼多多：扫码登录（2026-09-29 全链逆向，54002 二次验证自动分派；短信登录已移除——会踢 App 下线）----------
 
-    /** 扫码会话中间态（轮询 job + auth/ticket 参数） */
+    /** 扫码会话中间态（轮询 job + auth/ticket 参数 + 前台唤醒通道） */
     private var pddQrJob: kotlinx.coroutines.Job? = null
+    private val pddQrWakeup = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
     private var pddSecretKey = ""
     private var pddTicket = ""
     private var pddVat = ""
     private var pddSalt = ""
+
+    /** 切回前台或用户手动点击「我已扫码确认」时立即唤醒拼多多扫码轮询 */
+    fun triggerPddQrCheckNow() {
+        pddQrWakeup.trySend(Unit)
+    }
+
+    /** 瞬时网络重试（切回前台瞬间系统 DNS 恢复可能有 200~500ms 延迟） */
+    private suspend fun <T> retryOnNetwork(
+        maxAttempts: Int = 3,
+        delayMs: Long = 800L,
+        block: suspend () -> T,
+    ): T {
+        var attempt = 0
+        while (true) {
+            attempt++
+            try {
+                return block()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val transient = e is com.fengkao.timetable.data.pickup.model.PlatformError.NetworkError ||
+                    e is java.io.IOException
+                if (!transient || attempt >= maxAttempts) throw e
+                PickupLog.w("AggApp", "瞬时网络异常（第 $attempt/$maxAttempts 次），${delayMs}ms 后重试：${e.message}")
+                delay(delayMs)
+            }
+        }
+    }
+
+    private val defaultPddQrHint =
+        "拼多多不支持相册识别扫码，需要将二维码分享到电脑或其他设备，再用本机拼多多扫码"
 
     /** 打开扫码弹窗并启动 gen → 轮询 → authTicket → 二次验证分派 全流程 */
     fun startPddQrLogin() {
@@ -161,11 +197,11 @@ class PickupAccountViewModel constructor(
         pddQrJob = viewModelScope.launch {
             try {
                 genLoop@ while (kotlin.coroutines.coroutineContext.isActive) {
-                    val qr = pddQrClient.genQr()
+                    val qr = retryOnNetwork { pddQrClient.genQr() }
                     pddSecretKey = qr.secretKey
                     _state.value = _state.value.copy(
                         pddQrContent = qr.qrContent,
-                        pddQrHint = "拼多多不支持相册识别扫码，需要将二维码分享到电脑或其他设备，再用本机拼多多扫码",
+                        pddQrHint = defaultPddQrHint,
                     )
                     // 轮询当前码（有效期实测 ~2 分钟；过期返回空串 → 重新 genQr）
                     val ticket = pollPddQr(qr.secretKey) ?: return@launch // 弹窗已关
@@ -175,7 +211,7 @@ class PickupAccountViewModel constructor(
                     }
                     pddTicket = ticket
                     _state.value = _state.value.copy(pddQrHint = "已确认，正在换取登录态…")
-                    when (val auth = pddQrClient.authTicket(pddTicket, qr.secretKey)) {
+                    when (val auth = retryOnNetwork { pddQrClient.authTicket(pddTicket, qr.secretKey) }) {
                         is com.fengkao.timetable.data.pickup.platform.pdd.PddQrClient.AuthResult.Ok -> {
                             onPddQrSuccess(auth.credential)
                             return@launch
@@ -195,14 +231,45 @@ class PickupAccountViewModel constructor(
         }
     }
 
-    /** 轮询单个二维码；弹窗被关返回 null，拿到 ticket 返回非空 */
+    /** 轮询单个二维码；弹窗被关返回 null，拿到 ticket 返回非空，过期返回空串 */
     private suspend fun pollPddQr(secretKey: String): String? {
+        var hadTransientErr = false
         while (kotlin.coroutines.coroutineContext.isActive) {
             if (!_state.value.pddQrOpen) return null
-            when (val r = pddQrClient.checkQr(secretKey)) {
-                is com.fengkao.timetable.data.pickup.platform.pdd.PddQrClient.CheckResult.Ticket -> return r.ticket
+            val res = try {
+                pddQrClient.checkQr(secretKey)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: com.fengkao.timetable.data.pickup.model.PlatformError.NetworkError) {
+                hadTransientErr = true
+                PickupLog.w("AggApp", "pdd checkQr 后台网络/瞬时异常，等待切回前台重试：${e.message}")
+                _state.value = _state.value.copy(pddQrHint = "等待扫码确认，切回本页后将自动恢复检查…")
+                kotlinx.coroutines.withTimeoutOrNull(2500L) { pddQrWakeup.receive() }
+                continue
+            } catch (e: java.io.IOException) {
+                hadTransientErr = true
+                PickupLog.w("AggApp", "pdd checkQr 后台网络/瞬时异常，等待切回前台重试：${e.message}")
+                _state.value = _state.value.copy(pddQrHint = "等待扫码确认，切回本页后将自动恢复检查…")
+                kotlinx.coroutines.withTimeoutOrNull(2500L) { pddQrWakeup.receive() }
+                continue
+            } catch (e: com.fengkao.timetable.data.pickup.model.PlatformError.ParseFailed) {
+                // 切后台期间 WebView/anti-content 生成可能短暂失败，不销毁弹窗，切回自动恢复
+                hadTransientErr = true
+                PickupLog.w("AggApp", "pdd checkQr 后台网络/瞬时异常，等待切回前台重试：${e.message}")
+                _state.value = _state.value.copy(pddQrHint = "等待扫码确认，切回本页后将自动恢复检查…")
+                kotlinx.coroutines.withTimeoutOrNull(2500L) { pddQrWakeup.receive() }
+                continue
+            }
+            when (res) {
+                is com.fengkao.timetable.data.pickup.platform.pdd.PddQrClient.CheckResult.Ticket -> return res.ticket
                 is com.fengkao.timetable.data.pickup.platform.pdd.PddQrClient.CheckResult.Expired -> return "" // 触发重新 gen
-                is com.fengkao.timetable.data.pickup.platform.pdd.PddQrClient.CheckResult.Waiting -> delay(3000)
+                is com.fengkao.timetable.data.pickup.platform.pdd.PddQrClient.CheckResult.Waiting -> {
+                    if (hadTransientErr) {
+                        hadTransientErr = false
+                        _state.value = _state.value.copy(pddQrHint = defaultPddQrHint)
+                    }
+                    kotlinx.coroutines.withTimeoutOrNull(2500L) { pddQrWakeup.receive() }
+                }
             }
         }
         return null
@@ -507,13 +574,165 @@ class PickupAccountViewModel constructor(
         )
     }
 
-    /** 直接以真实 WebView 打开淘宝登录页，绕过协议短信登录触发的空白安全验证页 */
+    /** 淘宝扫码登录轮询协程与前台唤醒通道 */
+    private var tbQrJob: kotlinx.coroutines.Job? = null
+    private val tbQrWakeup = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
+
+    /** 切回前台时立即唤醒淘宝扫码轮询 */
+    fun triggerTaobaoQrCheckNow() {
+        tbQrWakeup.trySend(Unit)
+    }
+
+    /** 发起淘宝官方扫码 / 一键授权登录，彻底绕过 H5 短信触发的空白「注册时间」风控问答页 */
+    fun startTaobaoQrLogin() {
+        tbQrJob?.cancel()
+        val adapter = adapters.getValue(Platform.TAOBAO) as com.fengkao.timetable.data.pickup.platform.taobao.TaobaoAdapter
+        adapter.cancelQrLogin()
+        _state.value = _state.value.copy(
+            busy = false,
+            message = null,
+            tbAccounts = emptyList(),
+            tbRiskUrl = null,
+            tbRiskIsFullLogin = false,
+            tbWebviewCookies = emptyList(),
+            tbQrOpen = true,
+            tbQrContent = null,
+            tbQrHint = "正在生成淘宝登录二维码…",
+        )
+        tbQrJob = viewModelScope.launch {
+            try {
+                genLoop@ while (kotlin.coroutines.coroutineContext.isActive) {
+                    if (!_state.value.tbQrOpen) return@launch
+                    val codeContent = retryOnNetwork { adapter.startQrLogin() }
+                    val defaultTbHint = "点击下方按钮直接跳转淘宝确认，或保存二维码到相册用淘宝扫一扫"
+                    _state.value = _state.value.copy(
+                        tbQrContent = codeContent,
+                        tbQrHint = defaultTbHint,
+                    )
+                    var hadTransientErr = false
+                    while (kotlin.coroutines.coroutineContext.isActive) {
+                        if (!_state.value.tbQrOpen) return@launch
+                        val pollRes = try {
+                            adapter.pollQrLogin()
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (e: com.fengkao.timetable.data.pickup.model.PlatformError.NetworkError) {
+                            hadTransientErr = true
+                            PickupLog.w("AggApp", "taobao pollQr 后台网络异常，等待切回重试：${e.message}")
+                            _state.value = _state.value.copy(tbQrHint = "等待扫码确认，切回本页后将自动恢复检查…")
+                            kotlinx.coroutines.withTimeoutOrNull(2000L) { tbQrWakeup.receive() }
+                            continue
+                        } catch (e: java.io.IOException) {
+                            hadTransientErr = true
+                            PickupLog.w("AggApp", "taobao pollQr 后台网络异常，等待切回重试：${e.message}")
+                            _state.value = _state.value.copy(tbQrHint = "等待扫码确认，切回本页后将自动恢复检查…")
+                            kotlinx.coroutines.withTimeoutOrNull(2000L) { tbQrWakeup.receive() }
+                            continue
+                        }
+                        when (pollRes) {
+                            is com.fengkao.timetable.data.pickup.platform.taobao.TaobaoAdapter.QrPollResult.Waiting -> {
+                                if (hadTransientErr) {
+                                    hadTransientErr = false
+                                    _state.value = _state.value.copy(tbQrHint = defaultTbHint)
+                                }
+                                kotlinx.coroutines.withTimeoutOrNull(2000L) { tbQrWakeup.receive() }
+                            }
+                            is com.fengkao.timetable.data.pickup.platform.taobao.TaobaoAdapter.QrPollResult.Scanned -> {
+                                hadTransientErr = false
+                                _state.value = _state.value.copy(
+                                    tbQrHint = "已扫码，请在淘宝 App 点击「确认登录」",
+                                )
+                                kotlinx.coroutines.withTimeoutOrNull(2000L) { tbQrWakeup.receive() }
+                            }
+                            is com.fengkao.timetable.data.pickup.platform.taobao.TaobaoAdapter.QrPollResult.Expired -> {
+                                _state.value = _state.value.copy(tbQrHint = "二维码已过期，正在刷新…")
+                                continue@genLoop
+                            }
+                            is com.fengkao.timetable.data.pickup.platform.taobao.TaobaoAdapter.QrPollResult.Done -> {
+                                session.upsert(pollRes.cred)
+                                _state.value = _state.value.copy(
+                                    tbQrOpen = false,
+                                    tbQrContent = null,
+                                    tbQrHint = null,
+                                    message = "淘宝登录成功",
+                                )
+                                refreshLoginStates()
+                                return@launch
+                            }
+                            is com.fengkao.timetable.data.pickup.platform.taobao.TaobaoAdapter.QrPollResult.RiskCheck -> {
+                                val rawPairs = pollRes.cookieHeader.split("; ").filter { it.contains("=") }
+                                val presetCookies = rawPairs.flatMap { kv ->
+                                    val attrs = "$kv; Domain=.taobao.com; Path=/; Secure; SameSite=None"
+                                    listOf(
+                                        "https://www.taobao.com/" to attrs,
+                                        "https://login.taobao.com/" to attrs,
+                                        "https://login.m.taobao.com/" to attrs,
+                                    )
+                                }
+                                _state.value = _state.value.copy(
+                                    tbQrOpen = false,
+                                    tbQrContent = null,
+                                    tbQrHint = null,
+                                    tbRiskUrl = pollRes.url,
+                                    tbRiskIsFullLogin = false,
+                                    tbWebviewCookies = presetCookies,
+                                )
+                                return@launch
+                            }
+                            is com.fengkao.timetable.data.pickup.platform.taobao.TaobaoAdapter.QrPollResult.Failed -> {
+                                _state.value = _state.value.copy(
+                                    tbQrOpen = false,
+                                    tbQrContent = null,
+                                    tbQrHint = null,
+                                    message = pollRes.message,
+                                )
+                                return@launch
+                            }
+                        }
+                    }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                PickupLog.e("AggApp", "taobao qr login failed", e)
+                adapter.cancelQrLogin()
+                _state.value = _state.value.copy(
+                    tbQrOpen = false,
+                    tbQrContent = null,
+                    tbQrHint = null,
+                    message = "扫码登录失败：${e.message}",
+                )
+            }
+        }
+    }
+
+    /** 关闭淘宝扫码登录弹窗并取消轮询会话 */
+    fun dismissTaobaoQrLogin() {
+        tbQrJob?.cancel()
+        tbQrJob = null
+        val adapter = adapters.getValue(Platform.TAOBAO) as com.fengkao.timetable.data.pickup.platform.taobao.TaobaoAdapter
+        adapter.cancelQrLogin()
+        _state.value = _state.value.copy(
+            tbQrOpen = false,
+            tbQrContent = null,
+            tbQrHint = null,
+        )
+    }
+
+    /** 直接以桌面版 Chrome UA 打开淘宝 PC 登录页，绕过手机 H5 空白安全验证页 */
     fun openTaobaoWebLogin() {
-        PickupLog.i("AggApp", "taobao web login: open full login webview")
+        tbQrJob?.cancel()
+        tbQrJob = null
+        val adapter = adapters.getValue(Platform.TAOBAO) as com.fengkao.timetable.data.pickup.platform.taobao.TaobaoAdapter
+        adapter.cancelQrLogin()
+        PickupLog.i("AggApp", "taobao web login: open desktop full login webview")
         _state.value = _state.value.copy(
             busy = false,
             tbAccounts = emptyList(),
-            tbRiskUrl = "https://login.m.taobao.com/login.htm",
+            tbQrOpen = false,
+            tbQrContent = null,
+            tbQrHint = null,
+            tbRiskUrl = "https://login.taobao.com/member/login.jhtml",
             tbRiskIsFullLogin = true,
             tbWebviewCookies = emptyList(),
             message = null,

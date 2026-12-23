@@ -60,57 +60,77 @@ class ScheduleRepository(
         // An empty/unavailable current term is a failure. Falling back and committing an
         // older term used to replace the only cache and make the current semester blank.
         var lastError = ""
+        val app = context.applicationContext as? com.fengkao.timetable.TimetableApp
         for (candidate in listOf(target)) {
             val wantTermStart = requested == null && candidate == target
             onLog("获取 ${candidate.xnm}-${candidate.xnm + 1} 学年第 ${candidate.term} 学期课表…")
-            try {
-                val raw = fetchMutex.withLock {
-                    if (forceRelogin) {
-                        runCatching { bridge.callAttr("invalidate_user", s.account) }
+            var vpnTried = false
+            while (true) {
+                try {
+                    val raw = fetchMutex.withLock {
+                        if (forceRelogin || vpnTried) {
+                            runCatching { bridge.callAttr("invalidate_user", s.account) }
+                        }
+                        bridge.callAttr(
+                            "fetch_schedule", s.account, password, candidate.xnm, candidate.term, wantTermStart,
+                        ).toJava(String::class.java)
                     }
-                    bridge.callAttr(
-                        "fetch_schedule", s.account, password, candidate.xnm, candidate.term, wantTermStart,
-                    ).toJava(String::class.java)
-                }
-                if (raw.isBlank()) throw IllegalStateException("教务系统返回了空课表")
-                onLog("解析课程数据…")
-                val schedule = parseBridgeJson(raw, s.account, candidate)
-                    ?: throw IllegalStateException("课表解析失败")
-                if (schedule.courses.isEmpty()) {
-                    throw IllegalStateException("该学期暂无课表数据，已保留上次成功获取的课程")
-                }
+                    if (raw.isBlank()) throw IllegalStateException("教务系统返回了空课表")
+                    onLog("解析课程数据…")
+                    val schedule = parseBridgeJson(raw, s.account, candidate)
+                        ?: throw IllegalStateException("课表解析失败")
+                    if (schedule.courses.isEmpty()) {
+                        throw IllegalStateException("该学期暂无课表数据，已保留上次成功获取的课程")
+                    }
 
-                // 校历开学日期：仅自动模式 + 尚未手动设置过时自动填入「第一周的第一天」
-                if (wantTermStart) {
-                    val termStartText = runCatching {
-                        JSONObject(raw).optString("term_start")
-                    }.getOrNull().orEmpty()
-                    // 校历文本可能为单数字月/日（如 2026-9-7），分段解析
-                    val parts = termStartText.split("-").mapNotNull { it.trim().toIntOrNull() }
-                    if (parts.size == 3 && parts.all { it > 0 }) {
-                        val day = runCatching {
-                            java.time.LocalDate.of(parts[0], parts[1], parts[2]).toEpochDay()
-                        }.getOrNull()
-                        if (day != null && !s.hasTermStartFor(target)) {
-                            settings.setTermStartEpochDay(day, target)
-                            onLog("从校历自动填入开学日期 $termStartText")
+                    // 校历开学日期：仅自动模式 + 尚未手动设置过时自动填入「第一周的第一天」
+                    if (wantTermStart) {
+                        val termStartText = runCatching {
+                            JSONObject(raw).optString("term_start")
+                        }.getOrNull().orEmpty()
+                        val parts = termStartText.split("-").mapNotNull { it.trim().toIntOrNull() }
+                        if (parts.size == 3 && parts.all { it > 0 }) {
+                            val day = runCatching {
+                                java.time.LocalDate.of(parts[0], parts[1], parts[2]).toEpochDay()
+                            }.getOrNull()
+                            if (day != null && !s.hasTermStartFor(target)) {
+                                settings.setTermStartEpochDay(day, target)
+                                onLog("从校历自动填入开学日期 $termStartText")
+                            }
                         }
                     }
-                }
 
-                val now = System.currentTimeMillis()
-                val isPrimary = cache.save(schedule, setAsPrimary = (candidate == currentTerm))
-                if (isPrimary) {
-                    settings.setLastSync(candidate.xnm, candidate.term, now)
-                    com.fengkao.timetable.notify.ClassReminders.rescheduleSoon(context)
+                    val now = System.currentTimeMillis()
+                    val isPrimary = cache.save(schedule, setAsPrimary = (candidate == currentTerm))
+                    if (isPrimary) {
+                        settings.setLastSync(candidate.xnm, candidate.term, now)
+                        com.fengkao.timetable.notify.ClassReminders.rescheduleSoon(context)
+                    }
+                    onLog("完成：共 ${schedule.courses.size} 门课程")
+                    return@withContext SyncOutcome.Success(schedule)
+                } catch (e: Exception) {
+                    val raw = e.message ?: e.javaClass.simpleName
+                    lastError = raw.substringAfter(": ", raw).ifBlank { raw }
+                    val low = lastError.lowercase()
+                    val looksNetworkErr = listOf(
+                        "timeout", "timed out", "connection", "resolve", "max retries",
+                        "网络", "超时", "连接", "vpn", "权限", "无法访问", "unreachable",
+                    ).any { low.contains(it) }
+                    val webVpn = app?.container?.webVpn
+                    if (!vpnTried && looksNetworkErr && webVpn != null) {
+                        onLog("直连教务受阻，尝试自动切入校外 WebVPN 通道…")
+                        val ticket = webVpn.ensureTicket(s.account).getOrNull()
+                        if (!ticket.isNullOrBlank()) {
+                            vpnTried = true
+                            fetchMutex.withLock {
+                                runCatching { bridge.callAttr("set_webvpn_ticket", ticket) }
+                            }
+                            continue
+                        }
+                    }
+                    onLog("该学期获取失败：$lastError")
+                    break
                 }
-                onLog("完成：共 ${schedule.courses.size} 门课程")
-                return@withContext SyncOutcome.Success(schedule)
-            } catch (e: Exception) {
-                // Chaquopy 的 PyException 消息形如「RuntimeError: xxx」，只留中文部分
-                val raw = e.message ?: e.javaClass.simpleName
-                lastError = raw.substringAfter(": ", raw).ifBlank { raw }
-                onLog("该学期获取失败：$lastError")
             }
         }
         SyncOutcome.Failure(lastError.ifBlank { "同步失败，请稍后重试" })

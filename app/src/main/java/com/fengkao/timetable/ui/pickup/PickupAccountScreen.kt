@@ -35,6 +35,7 @@ import androidx.compose.material3.ButtonDefaults
 import com.fengkao.timetable.data.pickup.platform.api.PickupLog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -58,6 +59,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fengkao.timetable.data.pickup.model.Platform
 
@@ -186,7 +190,21 @@ fun PickupAccountScreen(vm: PickupAccountViewModel = viewModel(factory = PickupV
                 Platform.TAOBAO -> {
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp)) {
-                            Text("淘宝（菜鸟驿站）· 短信登录", style = MaterialTheme.typography.titleMedium)
+                            Text("淘宝（菜鸟驿站）· 账号登录", style = MaterialTheme.typography.titleMedium)
+                            Spacer(Modifier.height(6.dp))
+                            Button(
+                                onClick = { vm.startTaobaoQrLogin() },
+                                enabled = !state.busy,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { Text("淘宝 App 一键授权 / 扫码登录（推荐）") }
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                "免短信验证码、绕过「注册时间」等空白安全问答",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            HorizontalDivider(Modifier.padding(vertical = 12.dp))
+                            Text("短信验证码登录", style = MaterialTheme.typography.titleSmall)
                             Text(
                                 "输入手机号获取短信验证码，协议直连登录",
                                 style = MaterialTheme.typography.bodySmall,
@@ -225,7 +243,7 @@ fun PickupAccountScreen(vm: PickupAccountViewModel = viewModel(factory = PickupV
                                 onClick = { vm.openTaobaoWebLogin() },
                                 enabled = !state.busy,
                                 modifier = Modifier.fillMaxWidth(),
-                            ) { Text("网页版登录（安全验证异常时推荐）") }
+                            ) { Text("桌面网页版登录（支持密码/短信/扫码）") }
                             LogoutRow(state.loginStates[Platform.TAOBAO]) { vm.logout(Platform.TAOBAO) }
                         }
                     }
@@ -351,6 +369,53 @@ fun PickupAccountScreen(vm: PickupAccountViewModel = viewModel(factory = PickupV
                                 enabled = !state.busy && state.sfSmsSent && smsCode.isNotBlank(),
                                 modifier = Modifier.fillMaxWidth(),
                             ) { Text("登录") }
+                            Spacer(Modifier.height(4.dp))
+                            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                            // 全安卓品牌通用后台无限制电池权限引导（已彻底移除顺丰常驻通知横幅）
+                            val sfCtx = LocalContext.current
+                            val sfLifecycleOwner = LocalLifecycleOwner.current
+                            var showSfBgGuide by remember { mutableStateOf(false) }
+                            var sfDontAskAgain by remember { mutableStateOf(false) }
+                            var batteryExempt by remember {
+                                mutableStateOf(com.fengkao.timetable.ui.common.BackgroundPermissionHelper.isBatteryOptimizationIgnored(sfCtx))
+                            }
+                            val sfLoggedIn = state.loginStates[Platform.SF]?.loggedIn == true
+                            var promptedForSfLogin by remember { mutableStateOf(false) }
+                            LaunchedEffect(sfLoggedIn, state.message) {
+                                if (sfLoggedIn && state.message == "顺丰登录成功" && !promptedForSfLogin) {
+                                    promptedForSfLogin = true
+                                    if (com.fengkao.timetable.ui.common.BackgroundPermissionHelper.shouldAutoPrompt(sfCtx)) {
+                                        sfDontAskAgain = true
+                                        showSfBgGuide = true
+                                    }
+                                }
+                            }
+                            DisposableEffect(sfLifecycleOwner) {
+                                val obs = LifecycleEventObserver { _, event ->
+                                    if (event == Lifecycle.Event.ON_RESUME) {
+                                        batteryExempt = com.fengkao.timetable.ui.common.BackgroundPermissionHelper.isBatteryOptimizationIgnored(sfCtx)
+                                    }
+                                }
+                                sfLifecycleOwner.lifecycle.addObserver(obs)
+                                onDispose { sfLifecycleOwner.lifecycle.removeObserver(obs) }
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    sfDontAskAgain = false
+                                    showSfBgGuide = true
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    if (batteryExempt) "已允许后台无限制运行 ✓（查看全品牌引导）"
+                                    else "后台无限制电池权限引导（全机型）",
+                                )
+                            }
+                            com.fengkao.timetable.ui.common.BackgroundPermissionGuideDialog(
+                                visible = showSfBgGuide,
+                                showDontAskAgain = sfDontAskAgain,
+                                onDismiss = { showSfBgGuide = false },
+                            )
                             Spacer(Modifier.height(4.dp))
                             var showSfPaste by remember { mutableStateOf(false) }
                             TextButton(onClick = { showSfPaste = !showSfPaste }) {
@@ -584,15 +649,13 @@ fun PickupAccountScreen(vm: PickupAccountViewModel = viewModel(factory = PickupV
                                         fontWeight = FontWeight.SemiBold,
                                     )
                                     Text(
-                                        if (fullLogin) "在网页内完成淘宝登录（短信/密码/扫码），成功后将自动返回"
-                                        else "完成验证后自动返回；若页面空白或无选项，可点右上角「网页登录」",
+                                        if (fullLogin) "桌面版淘宝登录（可双指缩放），成功后自动返回；遇异常可点「扫码登录」"
+                                        else "完成验证后自动返回；若页面空白或无选项（如「注册时间」），请点右上角「扫码登录」",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
-                                if (!fullLogin) {
-                                    TextButton(onClick = { vm.openTaobaoWebLogin() }) { Text("网页登录") }
-                                }
+                                TextButton(onClick = { vm.startTaobaoQrLogin() }) { Text("扫码登录") }
                                 TextButton(onClick = { riskWebViewRef.get()?.reload() }) { Text("刷新") }
                                 TextButton(onClick = { vm.tbDismissRiskCheck() }) { Text("关闭") }
                             }
@@ -602,6 +665,10 @@ fun PickupAccountScreen(vm: PickupAccountViewModel = viewModel(factory = PickupV
                                 factory = { ctx ->
                                     @android.annotation.SuppressLint("SetJavaScriptEnabled")
                                     val wv = android.webkit.WebView(ctx).apply {
+                                        layoutParams = android.view.ViewGroup.LayoutParams(
+                                            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                                            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                                        )
                                         settings.javaScriptEnabled = true
                                         settings.domStorageEnabled = true
                                         settings.databaseEnabled = true
@@ -610,8 +677,17 @@ fun PickupAccountScreen(vm: PickupAccountViewModel = viewModel(factory = PickupV
                                         settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
                                         settings.javaScriptCanOpenWindowsAutomatically = true
                                         settings.mediaPlaybackRequiresUserGesture = false
-                                        // 保留真实 Chromium 大版本与 Sec-CH-UA 一致，只移除 WebView 标记避免被风控脚本拦截
-                                        settings.userAgentString = settings.userAgentString.replace("; wv", "")
+                                        if (fullLogin) {
+                                            // 使用桌面 Chrome UA 确保走 PC 登录页与扫码/桌面风控体系，避免重定向回空白 H5
+                                            settings.userAgentString =
+                                                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+                                            settings.setSupportZoom(true)
+                                            settings.builtInZoomControls = true
+                                            settings.displayZoomControls = false
+                                        } else {
+                                            // 保留真实 Chromium 大版本与 Sec-CH-UA 一致，只移除 WebView 标记避免被风控脚本拦截
+                                            settings.userAgentString = settings.userAgentString.replace("; wv", "")
+                                        }
                                         isFocusable = true
                                         isFocusableInTouchMode = true
                                         requestFocus()
@@ -619,18 +695,29 @@ fun PickupAccountScreen(vm: PickupAccountViewModel = viewModel(factory = PickupV
                                         val cm = android.webkit.CookieManager.getInstance()
                                         cm.setAcceptCookie(true)
                                         cm.setAcceptThirdPartyCookies(this, true)
-                                        if (fullLogin) {
-                                            // 完整网页登录前先清理残留 Cookie，避免基线 unb 干扰完成检测
-                                            cm.removeAllCookies(null)
-                                            cm.flush()
-                                        } else {
-                                            // 预置会话 Cookie（保持服务端上下文，覆盖 www 与 login.m 域）
-                                            state.tbWebviewCookies.forEach { (u, c) -> cm.setCookie(u, c) }
-                                            cm.flush()
+
+                                        fun readTaobaoCookies(): String {
+                                            // 同时读取 www 与 login 子域（www 优先），防止登录态只落在 login.taobao.com 时漏判
+                                            val merged = linkedMapOf<String, String>()
+                                            fun putAll(raw: String?) {
+                                                if (raw.isNullOrBlank()) return
+                                                raw.split(';').forEach { seg ->
+                                                    val p = seg.trim()
+                                                    val eq = p.indexOf('=')
+                                                    if (eq > 0) {
+                                                        val k = p.substring(0, eq).trim()
+                                                        val v = p.substring(eq + 1).trim()
+                                                        if (k.isNotEmpty()) merged[k] = v
+                                                    }
+                                                }
+                                            }
+                                            putAll(cm.getCookie("https://login.taobao.com/"))
+                                            putAll(cm.getCookie("https://www.taobao.com/"))
+                                            return merged.entries.joinToString("; ") { "${it.key}=${it.value}" }
                                         }
 
                                         fun unbOf(ck: String): String? = Regex("(?:^|; )unb=([^;]*)").find(ck)?.groupValues?.get(1)
-                                        val baseline = if (fullLogin) "" else (cm.getCookie("https://www.taobao.com/") ?: "")
+                                        val baseline = if (fullLogin) "" else readTaobaoCookies()
                                         val baselineUnb = unbOf(baseline)
                                         PickupLog.d("TB", "riskcheck webview open: fullLogin=$fullLogin riskUrl=$riskUrl")
                                         PickupLog.d("TB", "riskcheck baseline cookie: unb=${baselineUnb ?: "-"} present=${baselineUnb != null}")
@@ -641,7 +728,7 @@ fun PickupAccountScreen(vm: PickupAccountViewModel = viewModel(factory = PickupV
                                             if (disposedRef.get() || passed) return
                                             passed = true
                                             handler.removeCallbacksAndMessages(null)
-                                            val ck = cm.getCookie("https://www.taobao.com/") ?: ""
+                                            val ck = readTaobaoCookies()
                                             PickupLog.d("TB", "riskcheck PASSED ($why) after $checkRuns polls: unb=${unbOf(ck) ?: "-"}")
                                             vm.tbRiskCheckPassed(ck)
                                         }
@@ -649,7 +736,7 @@ fun PickupAccountScreen(vm: PickupAccountViewModel = viewModel(factory = PickupV
                                             override fun run() {
                                                 if (disposedRef.get() || passed) return
                                                 checkRuns++
-                                                val ck = cm.getCookie("https://www.taobao.com/") ?: ""
+                                                val ck = readTaobaoCookies()
                                                 val unb = unbOf(ck)
                                                 val hasCookie2 = Regex("(?:^|; )cookie2=").containsMatchIn(ck)
                                                 if (hasCookie2 && !unb.isNullOrBlank() && unb != baselineUnb) {
@@ -711,10 +798,20 @@ fun PickupAccountScreen(vm: PickupAccountViewModel = viewModel(factory = PickupV
                                             override fun onPageFinished(view: android.webkit.WebView, url: String) {
                                                 if (disposedRef.get() || passed) return
                                                 PickupLog.d("TB", "riskcheck page finished: $url")
+                                                // 记录 H5 身份验证页 DOM 可交互元素数量，便于定位空白渲染问题
+                                                if (!fullLogin && url.contains("identity_verify_tpl.htm")) {
+                                                    view.evaluateJavascript(
+                                                        "(function(){var t=(document.body&&document.body.innerText||'').trim();" +
+                                                            "var n=document.querySelectorAll('button,input,select,[role=button]').length;" +
+                                                            "return 'textLen='+t.length+' interactive='+n;})()",
+                                                    ) { res ->
+                                                        PickupLog.d("TB", "riskcheck dom probe: $res url=$url")
+                                                    }
+                                                }
                                                 // 防止每次重定向或子页面加载都额外派生新轮询链
                                                 handler.removeCallbacks(check)
                                                 if (fullLogin) {
-                                                    val ck = cm.getCookie("https://www.taobao.com/") ?: ""
+                                                    val ck = readTaobaoCookies()
                                                     val unb = unbOf(ck)
                                                     val hasCookie2 = Regex("(?:^|; )cookie2=").containsMatchIn(ck)
                                                     if (hasCookie2 && !unb.isNullOrBlank()) {
@@ -730,8 +827,21 @@ fun PickupAccountScreen(vm: PickupAccountViewModel = viewModel(factory = PickupV
                                                 }
                                             }
                                         }
-                                        loadUrl(riskUrl)
-                                        handler.postDelayed(check, 3000)
+                                        if (fullLogin) {
+                                            // 等待异步清除残留 Cookie 落盘后再加载，避免与新页面的 Set-Cookie 产生竞态
+                                            cm.removeAllCookies {
+                                                cm.flush()
+                                                if (!disposedRef.get()) {
+                                                    loadUrl(riskUrl)
+                                                    handler.postDelayed(check, 2500)
+                                                }
+                                            }
+                                        } else {
+                                            state.tbWebviewCookies.forEach { (u, c) -> cm.setCookie(u, c) }
+                                            cm.flush()
+                                            loadUrl(riskUrl)
+                                            handler.postDelayed(check, 3000)
+                                        }
                                     }
                                     riskWebViewRef.set(wv)
                                     wv
@@ -744,12 +854,23 @@ fun PickupAccountScreen(vm: PickupAccountViewModel = viewModel(factory = PickupV
                 }
             }
 
+            // 淘宝官方扫码 / 一键授权登录弹窗（绕过 H5 空白「注册时间」风控问答页）
+            if (state.tbQrOpen) {
+                TaobaoQrLoginDialog(
+                    state = state,
+                    onRefresh = vm::startTaobaoQrLogin,
+                    onCheckNow = vm::triggerTaobaoQrCheckNow,
+                    onDismiss = vm::dismissTaobaoQrLogin,
+                )
+            }
+
             // 拼多多扫码登录弹窗（二维码展示 + 保存相册 + Text 二次验证原生输码）
             if (state.pddQrOpen) {
                 PddQrLoginDialog(
                     state = state,
                     onVerifySms = vm::pddVerifySms,
                     onAnswerQuiz = vm::pddAnswerQuiz,
+                    onCheckNow = vm::triggerPddQrCheckNow,
                     onDismiss = vm::dismissPddQr,
                 )
             }

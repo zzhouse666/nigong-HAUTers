@@ -29,16 +29,16 @@
 
 ## 📦 快速下载（多线路加速）
 
-> **系统要求**：Android 8.0（API 26）及以上，主流 64 位手机（`arm64-v8a`）；`V1.0.20` 安装包约 **27.9 MB**，已安装旧版本可直接**覆盖升级**（保留课表与登录状态）。
+> **系统要求**：Android 8.0（API 26）及以上，主流 64 位手机（`arm64-v8a`）；`V1.0.21` 安装包约 **28.1 MB**，已安装旧版本可直接**覆盖升级**（保留课表与登录状态）。
 > **提示**：如果在微信 / QQ 内打开本页，请点击右上角 **`···` →「在浏览器中打开」** 后再点下载链接。
 
-| 下载通道 | 适用网络环境 | 安装包直链（V1.0.20 固定版本通道） |
+| 下载通道 | 适用网络环境 | 安装包直链（V1.0.21 固定版本通道） |
 |---|---|---|
-| **CDN 主线（推荐 · 与 App 内更新同源）** | 校园网 / 移动 / 联通 / 电信通用首选 | [点击下载 nigong.apk（cdn.gh-proxy.com）](https://cdn.gh-proxy.com/https://github.com/zzhouse666/nigong-HAUTers/releases/download/V1.0.20/nigong.apk) |
-| **EdgeOne 亚太加速** | 主线波动时的低延迟备用节点 | [点击下载 nigong.apk（edgeone.gh-proxy.com）](https://edgeone.gh-proxy.com/https://github.com/zzhouse666/nigong-HAUTers/releases/download/V1.0.20/nigong.apk) |
-| **多线备用代理** | 国内备用加速通道 | [点击下载 nigong.apk（gh-proxy.org）](https://gh-proxy.org/https://github.com/zzhouse666/nigong-HAUTers/releases/download/V1.0.20/nigong.apk) |
-| **国内备用节点** | 第三备用国内加速 | [点击下载 nigong.apk（ghfast.top）](https://ghfast.top/https://github.com/zzhouse666/nigong-HAUTers/releases/download/V1.0.20/nigong.apk) |
-| **GitHub 官方直连** | 具备国际网络或前往 Releases 页面挑选历史版本 | [GitHub Releases 直连](https://github.com/zzhouse666/nigong-HAUTers/releases/download/V1.0.20/nigong.apk) · [全部历史版本](https://github.com/zzhouse666/nigong-HAUTers/releases) |
+| **CDN 主线（推荐 · 与 App 内更新同源）** | 校园网 / 移动 / 联通 / 电信通用首选 | [点击下载 nigong.apk（cdn.gh-proxy.com）](https://cdn.gh-proxy.com/https://github.com/zzhouse666/nigong-HAUTers/releases/download/V1.0.21/nigong.apk) |
+| **EdgeOne 亚太加速** | 主线波动时的低延迟备用节点 | [点击下载 nigong.apk（edgeone.gh-proxy.com）](https://edgeone.gh-proxy.com/https://github.com/zzhouse666/nigong-HAUTers/releases/download/V1.0.21/nigong.apk) |
+| **多线备用代理** | 国内备用加速通道 | [点击下载 nigong.apk（gh-proxy.org）](https://gh-proxy.org/https://github.com/zzhouse666/nigong-HAUTers/releases/download/V1.0.21/nigong.apk) |
+| **国内备用节点** | 第三备用国内加速 | [点击下载 nigong.apk（ghfast.top）](https://ghfast.top/https://github.com/zzhouse666/nigong-HAUTers/releases/download/V1.0.21/nigong.apk) |
+| **GitHub 官方直连** | 具备国际网络或前往 Releases 页面挑选历史版本 | [GitHub Releases 直连](https://github.com/zzhouse666/nigong-HAUTers/releases/download/V1.0.21/nigong.apk) · [全部历史版本](https://github.com/zzhouse666/nigong-HAUTers/releases) |
 
 ---
 
@@ -204,7 +204,7 @@ App 底部采用 **Apple Liquid Glass 液态玻璃悬浮药丸底栏**（`课程
 
 ## 📝 近期更新日志
 
-### V1.0.20（当前最新正式版）
+### V1.0.21（当前最新正式版）
 - **新增莲花街校园地图导航**：支持校内教学楼、食堂、快递站、操场、宿舍、校门与生活服务搜索及校内步行导航，支持方向指示与正北/朝前视角切换。
 - **新增倒数日与澎湃 4 风格小部件**：支持公历/农历、正数/倒数、手动置顶大卡与荧光高亮；新增 2×2 / 4×2 倒数日小部件，桌面小部件全面升级磨砂玻璃质感。
 - **新增宿舍电费查询与课前提醒**：直查宿舍剩余电费与近 7 天用电趋势（支持自定义低余额提醒）；支持课前提醒与通知栏常驻上课倒计时；课表天气固定为郑州中原区。

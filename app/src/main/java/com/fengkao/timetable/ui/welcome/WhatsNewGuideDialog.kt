@@ -20,10 +20,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.ElectricBolt
-import androidx.compose.material.icons.outlined.EventAvailable
-import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.LocalLibrary
+import androidx.compose.material.icons.outlined.Newspaper
 import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.Quiz
+import androidx.compose.material.icons.outlined.SportsTennis
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -51,7 +51,7 @@ import com.fengkao.timetable.ui.theme.InkMid
 import com.fengkao.timetable.ui.theme.IsDark
 
 /** 升级后单次新功能速览引导版本号；后续大版本递增此值即可对老用户再次弹出 */
-const val CURRENT_WHATS_NEW_VERSION = 1
+const val CURRENT_WHATS_NEW_VERSION = 2
 
 private data class WhatsNewFeatureItem(
     val title: String,
@@ -63,9 +63,9 @@ private data class WhatsNewFeatureItem(
 )
 
 /**
- * 升级 V1.0.20 后的单次「新功能速览」引导弹窗：
- * 展示校园地图导航、倒数日与澎湃 4 风格小部件、宿舍电费、手动添加考试与课前提醒，
- * 支持一键直达对应功能页。
+ * 升级 V1.0.21 后的单次「新功能速览」引导弹窗：
+ * 展示图书馆选座签到、体育场馆原生预约取消、信息中心与 WebVPN、宿舍电费「度」与地图校准、快递稳定与后台权限引导，
+ * 支持一键直达对应功能页（不含打赏板块）。
  */
 @Composable
 fun WhatsNewGuideDialog(
@@ -75,40 +75,40 @@ fun WhatsNewGuideDialog(
 ) {
     val features = listOf(
         WhatsNewFeatureItem(
-            title = "莲花街校园地图导航",
-            description = "校内教学楼、食堂、快递站、宿舍与校门一键搜索，支持方向指示与校内步行导航。",
-            icon = Icons.Outlined.Map,
+            title = "图书馆选座、快速签到与借阅",
+            description = "莲花街图书馆选座预约支持默认自定义时段、跳转独立空座页按桌号展示 A–F 座，首屏新增待签到一键「快速签到」与取消预约，同步支持馆藏查书借阅。",
+            icon = Icons.Outlined.LocalLibrary,
             tint = Color(0xFF0EA5E9),
             actionLabel = "去看看",
-            onAction = { onNavigateLife("CAMPUS_MAP") },
+            onAction = { onNavigateAcademic("LIBRARY") },
         ),
         WhatsNewFeatureItem(
-            title = "倒数日 & 澎湃 4 风格小部件",
-            description = "支持公历/农历、正数/倒数与手动置顶大卡，新增 2×2 / 4×2 倒数日小部件，桌面小部件全面升级磨砂玻璃质感。",
-            icon = Icons.Outlined.EventAvailable,
+            title = "体育场馆原生预约与取消",
+            description = "乒乓球馆、羽毛球馆余量直查，直接点击可约时段二次确认提交；新增纯原生「我的场馆预约」与一键取消预约。",
+            icon = Icons.Outlined.SportsTennis,
+            tint = Color(0xFF10B981),
+            actionLabel = "去看看",
+            onAction = { onNavigateLife("SPORTS_VENUE") },
+        ),
+        WhatsNewFeatureItem(
+            title = "信息中心与校外 WebVPN 通道",
+            description = "「学习 → 信息中心」聚合工大要闻、教务通知、宣讲会与双选会；统一身份认证接入 WebVPN，校外访问教务处与图书馆自动切换通道。",
+            icon = Icons.Outlined.Newspaper,
             tint = Color(0xFF3B82F6),
             actionLabel = "去看看",
-            onAction = { onNavigateLife("COUNTDOWN") },
+            onAction = { onNavigateAcademic("INFO_CENTER") },
         ),
         WhatsNewFeatureItem(
-            title = "宿舍电费查询",
-            description = "直查宿舍剩余电费与近 7 天用电趋势，支持自定义低余额提醒阈值。",
+            title = "宿舍电费按「度」计量 & 校园地图校准",
+            description = "宿舍电费切换为电量「度」并按 0.56 元/度折算余额；校园地图新增校医院、行知公寓并校准多栋教学楼位置。",
             icon = Icons.Outlined.ElectricBolt,
             tint = Color(0xFFF59E0B),
             actionLabel = "去看看",
             onAction = { onNavigateLife("DORM_UTILITY") },
         ),
         WhatsNewFeatureItem(
-            title = "手动添加考试日程",
-            description = "支持手动录入四六级、期末等教务系统未自动同步的考试，还可一键加入倒数日。",
-            icon = Icons.Outlined.Quiz,
-            tint = Color(0xFF8B5CF6),
-            actionLabel = "去看看",
-            onAction = { onNavigateAcademic("EXAMS") },
-        ),
-        WhatsNewFeatureItem(
-            title = "课前提醒与常驻上课倒计时",
-            description = "可在「我的 → 课表设置」开启课前提醒与通知栏常驻倒计时；课表天气已固定为郑州中原区，并强化顺丰保活与学习通待批阅识别。",
+            title = "快递登录稳定与全品牌后台权限引导",
+            description = "修复顺丰秒退与拼多多扫码返回断连问题，移除顺丰常驻通知横幅；新增主流安卓机型后台无限制权限引导，保障课前提醒与后台任务稳定。",
             icon = Icons.Outlined.NotificationsActive,
             tint = BrandGreen,
         ),
@@ -145,7 +145,7 @@ fun WhatsNewGuideDialog(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Text(
-                            "V1.0.20 更新速览",
+                            "V1.0.21 更新速览",
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = BrandGreen,
