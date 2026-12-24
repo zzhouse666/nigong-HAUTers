@@ -6,6 +6,7 @@ import androidx.compose.material.icons.outlined.Assessment
 import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.EventSeat
 import androidx.compose.material.icons.outlined.LocalLibrary
+import androidx.compose.material.icons.outlined.ManageAccounts
 import androidx.compose.material.icons.outlined.MeetingRoom
 import androidx.compose.material.icons.outlined.Newspaper
 import androidx.compose.material.icons.outlined.Quiz
@@ -34,6 +35,7 @@ import com.fengkao.timetable.ui.profile.SettingsTheme
 import com.fengkao.timetable.ui.theme.BrandGreen
 import com.fengkao.timetable.ui.theme.InkGray
 import com.fengkao.timetable.ui.academic.InfoCenterScreen
+import com.fengkao.timetable.ui.library.LibraryAccountManageDialog
 import com.fengkao.timetable.ui.library.LibraryScreen
 import com.fengkao.timetable.ui.library.LibrarySeatQueryRequest
 import com.fengkao.timetable.ui.library.LibrarySeatResultScreen
@@ -64,6 +66,7 @@ fun AcademicHubScreen(
     var stack by rememberSaveable { mutableStateOf(listOf(HubPage.HOME.name)) }
     var librarySeatReq by remember { mutableStateOf<LibrarySeatQueryRequest?>(null) }
     var libraryRefreshTick by remember { mutableIntStateOf(0) }
+    var showLibraryAccountDialog by remember { mutableStateOf(false) }
     fun go(page: HubPage) { if (stack.lastOrNull() != page.name) stack = stack + page.name }
     fun back() { stack = if (stack.size > 1) stack.dropLast(1) else listOf(HubPage.HOME.name) }
 
@@ -99,6 +102,10 @@ fun AcademicHubScreen(
                             } else {
                                 Icon(Icons.Outlined.Refresh, "刷新学习通", tint = InkGray)
                             }
+                        }
+                    } else if (page == HubPage.LIBRARY) {
+                        IconButton(onClick = { showLibraryAccountDialog = true }) {
+                            Icon(Icons.Outlined.ManageAccounts, "图书馆账号管理", tint = BrandGreen)
                         }
                     }
                 },
@@ -154,6 +161,13 @@ fun AcademicHubScreen(
             }
             }
             }
+        }
+        if (showLibraryAccountDialog) {
+            LibraryAccountManageDialog(
+                defaultAccount = mainState.settings.account,
+                onStatusChanged = { libraryRefreshTick++ },
+                onDismiss = { showLibraryAccountDialog = false },
+            )
         }
     }
 }

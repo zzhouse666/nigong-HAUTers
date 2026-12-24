@@ -1,7 +1,7 @@
 package com.fengkao.timetable.ui.profile
 
 internal enum class ProfilePage(val title: String) {
-    HOME("我的"), ACCOUNT("个人账户"), UNIFIED_AUTH("统一身份认证"), PICKUP("快递账号"),
+    HOME("我的"), ACCOUNT("个人账户"), UNIFIED_AUTH("统一身份认证"), LIBRARY_ACCOUNT("图书馆账号"), PICKUP("快递账号"),
     SCHEDULE("课程表设置"), TERM("学期设置"), PERIODS("上课时间"), COURSES("管理已添加课程"),
     SYNC("同步与数据"), XUEXITONG("学习通账户"), APP("应用设置"), ADVANCED("高级设置"),
     ABOUT("关于"), PRIVACY("隐私说明"), DISCLAIMER("免责与使用说明"), ANNOUNCEMENT("最新公告"), LICENSES("开源许可"),

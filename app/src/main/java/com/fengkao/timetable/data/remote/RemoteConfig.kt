@@ -199,15 +199,23 @@ object RemoteConfig {
         }
     }
 
-    /** 将纯文本说明（第一行作标题，其余为正文）解析为 [RemoteNotice] */
+    /**
+     * 将纯文本说明解析为 [RemoteNotice]：
+     * - 多行文本：第一行作标题（去掉前缀 #），其余作为正文；
+     * - 单行文本：若仅含 `#` 标题头且无正文视为关闭公告（返回 null）；否则整行作为正文、标题使用 [fallbackTitle]，
+     *   避免在坚果云只写一句简短公告时被误判为空。
+     */
     internal fun parseTextDocument(raw: String, fallbackTitle: String): RemoteNotice? {
         val lines = raw.removePrefix("\uFEFF").lines().map { it.trimEnd() }
-        val titleLine = lines.firstOrNull { it.trim().isNotEmpty() } ?: return null
-        val title = titleLine.trim().removePrefix("#").trim().ifBlank { fallbackTitle }
-        val body = lines.dropWhile { it.trim().isEmpty() || it.trimEnd() == titleLine }
-            .joinToString("\n")
-            .trim()
-        if (body.isBlank()) return null
+        val firstIdx = lines.indexOfFirst { it.trim().isNotEmpty() }
+        if (firstIdx < 0) return null
+        val firstLine = lines[firstIdx].trim()
+        val body = lines.drop(firstIdx + 1).joinToString("\n").trim()
+        if (body.isBlank()) {
+            if (firstLine.startsWith("#")) return null
+            return RemoteNotice(title = fallbackTitle, text = firstLine)
+        }
+        val title = firstLine.removePrefix("#").trim().ifBlank { fallbackTitle }
         return RemoteNotice(title = title, text = body)
     }
 

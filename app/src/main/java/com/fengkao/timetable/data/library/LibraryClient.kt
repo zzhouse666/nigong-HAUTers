@@ -25,6 +25,7 @@ import java.util.Base64
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 
 /** 统一业务返回 */
@@ -228,6 +229,12 @@ data class WsRoom(
 
 data class WsRoomStat(val all: Int, val booking: Int)
 
+data class WsSeatRule(
+    val signInBeforeStartMin: Int = 10,
+    val signInAfterStartMin: Int = 70,
+    val cancelBeforeStartHour: Int = 0,
+)
+
 data class WsBooking(
     val id: String,
     val what: String,
@@ -241,25 +248,42 @@ data class WsBooking(
     val regionId: Int,
 ) {
     val statusText: String
-        get() = descr.ifBlank {
-            when (status.trim()) {
-                "1" -> "已预约"
-                "2", "1000" -> "已签到"
-                "3" -> "临时离开"
-                "4" -> "已回到座位"
-                "5" -> "已取消"
-                "6" -> "正常签退"
-                "" -> "状态未知"
-                else -> "状态码 $status"
+        get() {
+            val cleanDescr = descr.trim().takeIf { it.isNotBlank() && !it.equals("null", ignoreCase = true) }.orEmpty()
+            return cleanDescr.ifBlank {
+                when (status.trim()) {
+                    "1" -> "已预约"
+                    "2", "1000" -> "已签到"
+                    "3" -> "临时离开"
+                    "4" -> "已回到座位"
+                    "5" -> "已取消"
+                    "6" -> "正常签退"
+                    "7" -> "已违约"
+                    "" -> "状态未知"
+                    else -> "状态码 $status"
+                }
             }
         }
 
+    /** 是否属于「用户取消预约」记录，列表与存长图统一过滤展示 */
+    val isUserCancelled: Boolean
+        get() = status.trim() == "5" || descr.contains("取消") || statusText.contains("取消")
+
     val timeRangeText: String
-        get() = listOf(trimSeconds(start), trimSeconds(end)).filter { it.isNotBlank() }.joinToString(" → ")
+        get() {
+            val s = trimSeconds(start)
+            val e = trimSeconds(end)
+            if (s.isBlank() && e.isBlank()) return ""
+            if (s.length >= 16 && e.length >= 16 && s.substring(0, 10) == e.substring(0, 10)) {
+                return "$s → ${e.substring(11, 16)}"
+            }
+            return listOf(s, e).filter { it.isNotBlank() }.joinToString(" → ")
+        }
 
     private fun trimSeconds(s: String): String {
         val t = s.trim()
-        return if (t.length == 19 && t.endsWith(":00")) t.substring(0, 16) else t
+        if (t.equals("null", ignoreCase = true)) return ""
+        return if (t.length >= 19 && t[10] == ' ') t.substring(0, 16) else t
     }
 }
 
@@ -291,6 +315,26 @@ class LibraryClient(
         .readTimeout(18, TimeUnit.SECONDS)
         .followRedirects(true)
         .build()
+
+    @Volatile
+    var serverTimeOffsetMs: Long = 0L
+        private set
+
+    fun serverNowMs(): Long = System.currentTimeMillis() + serverTimeOffsetMs
+
+    @Volatile
+    private var cachedRule: WsSeatRule? = null
+
+    private fun syncServerTimeFromHeader(dateHeader: String?) {
+        if (dateHeader.isNullOrBlank()) return
+        runCatching {
+            val fmt = SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", Locale.US).apply {
+                timeZone = TimeZone.getTimeZone("GMT")
+            }
+            val serverMs = fmt.parse(dateHeader.trim())?.time ?: return
+            serverTimeOffsetMs = serverMs - System.currentTimeMillis()
+        }
+    }
 
     // ---------- 会话状态 ----------
 
@@ -649,7 +693,7 @@ class LibraryClient(
             if (lRes is LibResult.Ok) {
                 parseRows(lRes.data, "layerList", "data", "rows")?.forEach { o ->
                     val id = o.optInt("id", 0)
-                    val isOpen = o.optInt("isOpen", 1) != 0 && o.optBoolean("isOpen", true)
+                    val isOpen = o.optInt("isOpen", 1) != 0
                     if (id > 0) {
                         layerMap[id] = WsLayer(
                             id = id,
@@ -662,7 +706,11 @@ class LibraryClient(
             }
         }
 
-        val rRes = getText(wsHttp, "$WS_BASE/stage-api/api/seatbook/layout/region", mapOf("Referer" to WS_REFERER))
+        val dtRes = fetchDefaultTime(0)
+        val range = resolveServerBookingRange((dtRes as? LibResult.Ok)?.data)
+        val regionUrl = "$WS_BASE/stage-api/api/seatbook/layout/region" +
+            "?starttime=${enc(ensureSeconds(range.startDateTime))}&endtime=${enc(ensureSeconds(range.endDateTime))}"
+        val rRes = getText(wsHttp, regionUrl, mapOf("Referer" to WS_REFERER))
         if (rRes !is LibResult.Ok) return@withContext rRes as LibResult<Nothing>
         val regions = parseRows(rRes.data, "regionList", "data", "rows")?.mapNotNull { o ->
             val id = o.optInt("id", 0)
@@ -675,8 +723,8 @@ class LibraryClient(
                 buildingId = layer?.buildingId ?: 0,
                 layerName = layer?.name.orEmpty(),
                 name = o.optString("regionName").ifBlank { o.optString("name") }.trim(),
-                openTime = o.optString("openTime").ifBlank { "07:30" },
-                closeTime = o.optString("closeTime").ifBlank { "22:00" },
+                openTime = o.optCleanString("openDate").ifBlank { o.optCleanString("openTime") }.ifBlank { "07:30" },
+                closeTime = o.optCleanString("closeDate").ifBlank { o.optCleanString("closeTime") }.ifBlank { "22:00" },
                 canBook = o.optBoolean("can", false) && (layer?.isOpen != false),
                 available = o.optInt("cannum", 0),
                 total = o.optInt("num", 0),
@@ -687,10 +735,33 @@ class LibraryClient(
         LibResult.Ok(buildings to regions)
     }
 
-    /** 严禁传 regionId=0，服务端会返回 code 500 */
-    suspend fun fetchDefaultTime(regionId: Int): LibResult<WsDefaultTime> = withContext(Dispatchers.IO) {
-        if (regionId <= 0) return@withContext LibResult.Fail("请先选择一个有效区域")
-        when (val r = getText(wsHttp, "$WS_BASE/stage-api/api/seatbook/layout/getDefaultTime?regionid=$regionId", mapOf("Referer" to WS_REFERER))) {
+    /** 获取智慧空间官方签到与取消规则（r1013/r1005/r1009）并缓存 */
+    suspend fun fetchSeatRule(force: Boolean = false): LibResult<WsSeatRule> = withContext(Dispatchers.IO) {
+        cachedRule?.takeIf { !force }?.let { return@withContext LibResult.Ok(it) }
+        when (val r = getText(wsHttp, "$WS_BASE/stage-api/api/seatbook/layout/rule", mapOf("Referer" to WS_REFERER))) {
+            is LibResult.Ok -> runCatching {
+                val root = JSONObject(r.data)
+                val ruleObj = root.optJSONObject("rule") ?: JSONObject()
+                val parsed = WsSeatRule(
+                    signInBeforeStartMin = ruleObj.optString("r1013").toIntOrNull()?.coerceIn(0, 60) ?: 10,
+                    signInAfterStartMin = ruleObj.optString("r1005").toIntOrNull()?.coerceIn(10, 240) ?: 70,
+                    cancelBeforeStartHour = ruleObj.optString("r1009").toIntOrNull()?.coerceIn(0, 24) ?: 0,
+                )
+                cachedRule = parsed
+                LibResult.Ok(parsed)
+            }.getOrElse { LibResult.Ok(cachedRule ?: WsSeatRule()) }
+            is LibResult.NeedLogin -> r
+            is LibResult.Fail -> cachedRule?.let { LibResult.Ok(it) } ?: r
+        }
+    }
+
+    suspend fun fetchDefaultTime(regionId: Int = 0): LibResult<WsDefaultTime> = withContext(Dispatchers.IO) {
+        val url = if (regionId > 0) {
+            "$WS_BASE/stage-api/api/seatbook/layout/getDefaultTime?regionid=$regionId"
+        } else {
+            "$WS_BASE/stage-api/api/seatbook/layout/getDefaultTime"
+        }
+        when (val r = getText(wsHttp, url, mapOf("Referer" to WS_REFERER))) {
             is LibResult.Ok -> runCatching {
                 val root = JSONObject(r.data)
                 if (root.has("code") && root.optInt("code", 200) != 200) {
@@ -699,11 +770,11 @@ class LibraryClient(
                 val d = root.optJSONObject("data") ?: root
                 LibResult.Ok(
                     WsDefaultTime(
-                        canSetTime = d.optInt("isCanSetTime", 1) != 0,
-                        startTime = d.optString("startTime").ifBlank { d.optString("starttime") },
-                        endTime = d.optString("endTime").ifBlank { d.optString("endtime") },
-                        startDate = d.optString("startDate"),
-                        endDate = d.optString("endDate"),
+                        canSetTime = d.optString("isCanSetTime").trim() != "0" && d.optInt("isCanSetTime", 1) != 0,
+                        startTime = d.optCleanString("startTime").ifBlank { d.optCleanString("starttime") },
+                        endTime = d.optCleanString("endTime").ifBlank { d.optCleanString("endtime") },
+                        startDate = d.optCleanString("startDate"),
+                        endDate = d.optCleanString("endDate"),
                     ),
                 )
             }.getOrElse { LibResult.Fail("默认时段解析失败") }
@@ -805,7 +876,7 @@ class LibraryClient(
 
     suspend fun signInSeat(bookingId: String): LibResult<String> = withContext(Dispatchers.IO) {
         if (!hasWsSession()) return@withContext LibResult.NeedLogin("请先登录智慧空间账号")
-        wsAction("$WS_BASE/stage-api/api/seatbook/user/signin?bookingid=${enc(bookingId)}&channelType=$WS_CHANNEL&positionType=0&iscyc=false")
+        wsAction("$WS_BASE/stage-api/api/seatbook/user/signin?bookingid=${enc(bookingId)}&channelType=$WS_CHANNEL&positionType=1")
     }
 
     suspend fun leaveShortSeat(bookingId: String): LibResult<String> = withContext(Dispatchers.IO) {
@@ -836,7 +907,7 @@ class LibraryClient(
             if (activeRes is LibResult.Ok && isWsUnauthorized(activeRes.data)) {
                 return@withContext LibResult.NeedLogin("智慧空间登录已失效，请重新登录")
             }
-            val hisRes = getText(wsHttp, "$WS_BASE/stage-api/api/seatbook/user/mybookinghis?bookingstatus=0&pageNum=1&pageSize=20", wsAuthHeaders())
+            val hisRes = getText(wsHttp, "$WS_BASE/stage-api/api/seatbook/user/mybookinghis?bookingstatus=0&pageNum=1&pageSize=100", wsAuthHeaders())
             val roomRes = getText(wsHttp, "$WS_BASE/stage-api/api/h5user/my/booking", wsAuthHeaders())
             LibResult.Ok(
                 Triple(
@@ -886,6 +957,9 @@ class LibraryClient(
             val b = Request.Builder().url(url).header("User-Agent", UA).get()
             headers.forEach { (k, v) -> b.header(k, v) }
             client.newCall(b.build()).execute().use { r ->
+                if (url.startsWith(WS_BASE)) {
+                    syncServerTimeFromHeader(r.headers["Date"])
+                }
                 val body = r.body?.string().orEmpty()
                 when {
                     r.code == 401 || r.code == 403 -> LibResult.NeedLogin("登录已失效（HTTP ${r.code}），请重新登录")
@@ -923,6 +997,9 @@ class LibraryClient(
                 .post(json.toRequestBody(JSON_MEDIA))
             headers.forEach { (k, v) -> b.header(k, v) }
             client.newCall(b.build()).execute().use { r ->
+                if (url.startsWith(WS_BASE)) {
+                    syncServerTimeFromHeader(r.headers["Date"])
+                }
                 val body = r.body?.string().orEmpty()
                 when {
                     r.code == 401 || r.code == 403 -> LibResult.NeedLogin("登录已失效（HTTP ${r.code}），请重新登录")
@@ -1185,23 +1262,40 @@ class LibraryClient(
         }.getOrDefault(emptyList())
     }
 
+    private fun JSONObject.optCleanString(key: String): String {
+        if (isNull(key)) return ""
+        val v = optString(key, "").trim()
+        return if (v.equals("null", ignoreCase = true)) "" else v
+    }
+
     private fun parseBookings(res: LibResult<String>, isRoom: Boolean): List<WsBooking> {
         if (res !is LibResult.Ok) return emptyList()
         val rows = parseRows(res.data, "rows", "data", "list", "bookingList") ?: return emptyList()
         return rows.map { o ->
-            val seatName = o.optString("seatName")
-            val roomName = o.optString("roomName")
-            val where = listOf(o.optString("buildingName"), o.optString("layerName"), o.optString("regionName"))
+            val seatName = o.optCleanString("seatName")
+            val roomName = o.optCleanString("roomName")
+            val where = listOf(
+                o.optCleanString("buildingName"),
+                o.optCleanString("layerName"),
+                o.optCleanString("regionName"),
+            )
                 .filter { it.isNotBlank() }
                 .joinToString(" · ")
+            // 智慧空间 H5 实测实际返回 startDate / endDate，同步兼容 startTime / starttime 与 JSON null
+            val startStr = o.optCleanString("startDate")
+                .ifBlank { o.optCleanString("startTime") }
+                .ifBlank { o.optCleanString("starttime") }
+            val endStr = o.optCleanString("endDate")
+                .ifBlank { o.optCleanString("endTime") }
+                .ifBlank { o.optCleanString("endtime") }
             WsBooking(
-                id = o.optString("bookingId").ifBlank { o.optString("id") },
+                id = o.optCleanString("bookingId").ifBlank { o.optCleanString("id") },
                 what = seatName.ifBlank { roomName }.ifBlank { "未命名预约" },
                 where = where,
-                start = o.optString("startTime").ifBlank { o.optString("starttime") },
-                end = o.optString("endTime").ifBlank { o.optString("endtime") },
-                status = o.optString("bookingStatus").ifBlank { o.optString("status") },
-                descr = o.optString("descr").ifBlank { o.optString("statusName") },
+                start = startStr,
+                end = endStr,
+                status = o.optCleanString("bookingStatus").ifBlank { o.optCleanString("status") },
+                descr = o.optCleanString("descr").ifBlank { o.optCleanString("statusName") },
                 isRoom = isRoom,
                 seatId = o.optInt("seatId", 0),
                 regionId = o.optInt("buildingLayerRegionId", o.optInt("regionId", 0)),
@@ -1266,11 +1360,80 @@ class LibraryClient(
 
         const val WS_BASE = "https://wslib.haut.edu.cn"
         const val WS_REFERER = "https://wslib.haut.edu.cn/"
-        private const val WS_CHANNEL = "1"
+        /** 河工大智慧空间官方移动端渠道编码（1001=PC、1002=APP、1003=H5/小程序；旧值 "1" 会被服务端拒收并提示必须上传终端类型信息） */
+        private const val WS_CHANNEL = "1003"
 
         private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
         private const val UA =
             "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Mobile Safari/537.36"
+
+        /**
+         * 依据河工大智慧空间服务端真实规则解析唯一可约时段（不可自选，从服务器当前时间 +5 分钟开始，固定至 22:00 闭馆）。
+         */
+        fun resolveServerBookingRange(
+            dt: WsDefaultTime?,
+            region: WsRegion? = null,
+        ): WsResolvedTimeRange {
+            val closeFallback = normalizeHHmm(region?.closeTime.orEmpty(), "22:00")
+            if (dt != null && dt.startDate.length >= 16 && dt.endDate.length >= 16) {
+                val startDt = toSecondPrecision(dt.startDate)
+                val endDt = toSecondPrecision(dt.endDate)
+                val dateStr = startDt.take(10)
+                val startHHmm = extractHHmm(startDt).ifBlank { normalizeHHmm(dt.startTime, "08:00") }
+                val endHHmm = extractHHmm(endDt).ifBlank { normalizeHHmm(dt.endTime, closeFallback) }
+                val nowCal = Calendar.getInstance()
+                val nowMins = nowCal.get(Calendar.HOUR_OF_DAY) * 60 + nowCal.get(Calendar.MINUTE)
+                val closeMins = hhmmToMinutes(endHHmm)
+                return WsResolvedTimeRange(
+                    dateStr = dateStr,
+                    startDateTime = startDt,
+                    endDateTime = endDt,
+                    startHHmm = startHHmm,
+                    endHHmm = endHHmm,
+                    closedToday = nowMins >= closeMins - 5,
+                )
+            }
+            val cal = Calendar.getInstance()
+            val dateStr = SimpleDateFormat("yyyy-MM-dd", Locale.CHINA).format(cal.time)
+            val openHHmm = normalizeHHmm(region?.openTime.orEmpty(), "07:30")
+            val openMins = hhmmToMinutes(openHHmm)
+            val closeMins = hhmmToMinutes(closeFallback)
+            val nowMins = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
+            val closedToday = nowMins >= closeMins - 5
+            val startMins = (nowMins + 5).coerceIn(openMins, (closeMins - 5).coerceAtLeast(openMins))
+            val startHHmm = minutesToHHmm(startMins)
+            return WsResolvedTimeRange(
+                dateStr = dateStr,
+                startDateTime = "$dateStr $startHHmm:00",
+                endDateTime = "$dateStr $closeFallback:00",
+                startHHmm = startHHmm,
+                endHHmm = closeFallback,
+                closedToday = closedToday,
+            )
+        }
+
+        private fun toSecondPrecision(raw: String): String {
+            val s = raw.trim()
+            return if (s.length == 16) "$s:00" else s
+        }
+
+        /** 判断座位预约是否处于当前有效进行时段内（排除已取消、已违约、已过期与已过签到宽限） */
+        fun isBookingInActiveWindow(
+            b: WsBooking,
+            serverNowMs: Long,
+            signInAfterStartMin: Int = 70,
+        ): Boolean {
+            if (b.isRoom || b.isUserCancelled) return false
+            val st = b.status.trim()
+            if (st !in setOf("1", "2", "3", "4", "1000")) return false
+            val startMs = LibraryAutomation.parseTimeMs(b.start)
+            val endMs = LibraryAutomation.parseTimeMs(b.end)
+            if (endMs != null && serverNowMs > endMs) return false
+            if (st == "1" && startMs != null && serverNowMs > startMs + signInAfterStartMin * 60_000L) {
+                return false
+            }
+            return true
+        }
 
         /**
          * 将服务端 getDefaultTime 与用户选择的日期/起止时刻归一化为同一天的合法 `yyyy-MM-dd HH:mm:ss` 区间。
@@ -1343,17 +1506,16 @@ class LibraryClient(
             return nowMins >= 21 * 60 + 15
         }
 
-        /** 自定义时段的智能默认起止时间（今天向上取半小时并+2h，明天或非开馆时段默认 08:00–12:00） */
+        /** 自定义时段的智能默认起止时间（今天向上取半小时，结束固定 22:00；明天或非开馆时段默认 08:00–22:00） */
         fun defaultCustomRange(dayOffset: Int): Pair<String, String> {
-            if (dayOffset >= 1) return "08:00" to "12:00"
+            if (dayOffset >= 1) return "08:00" to "22:00"
             val cal = Calendar.getInstance()
             val nowMins = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
             if (nowMins < 7 * 60 + 30 || nowMins > 21 * 60 + 15) {
-                return "08:00" to "12:00"
+                return "08:00" to "22:00"
             }
             val startMins = (((nowMins + 29) / 30) * 30).coerceIn(7 * 60 + 30, 21 * 60 + 30)
-            val endMins = (startMins + 120).coerceAtMost(22 * 60)
-            return minutesToHHmm(startMins) to minutesToHHmm(endMins)
+            return minutesToHHmm(startMins) to "22:00"
         }
 
         private fun minutesToHHmm(mins: Int): String {

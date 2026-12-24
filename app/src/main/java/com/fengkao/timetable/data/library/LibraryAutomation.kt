@@ -12,6 +12,7 @@ import androidx.core.app.NotificationCompat
 import com.fengkao.timetable.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -21,26 +22,31 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 
-/** 预约助手定时计划 */
+/** 预约助手定时计划（严格对齐每日 07:00 起开放约座及至 22:00 闭馆规则） */
 data class SeatAutoPlan(
     val id: String = UUID.randomUUID().toString(),
     val enabled: Boolean = true,
     val label: String,
-    /** 0=每天，1..7=周一..周日 */
-    val weekday: Int,
-    /** 触发时间（HH:mm），限制在 07:30–22:00 */
-    val triggerTime: String,
+    /** 重复星期集合：空集合=仅执行一次；1..7=周一..周日 */
+    val repeatWeekdays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7),
+    /** 用户期望开始学习时间（HH:mm，范围 07:05–21:55），系统提前 5 分钟自动开抢 */
+    val targetStartTime: String,
     val regionId: Int,
+    val layerId: Int = 0,
     val regionName: String,
-    val durationHours: Int = 2,
+    /** 可选优先座位：0=同区随机；>0 时优先约该座，被占/失败自动回退同区随机 */
+    val preferredSeatId: Int = 0,
+    val preferredSeatName: String = "",
+    val lastRunAt: String = "",
+    val lastRunResult: String = "",
 )
 
 /** 图书馆提醒与自动退座本地配置 */
 data class LibraryAutoConfig(
     val remindBeforeStartMin: Int = 10,
     val remindBeforeEndMin: Int = 10,
-    /** 违约前自动退座阈值：0=关闭，5/10/30=违约前 N 分钟自动取消 */
-    val autoCancelBeforeMin: Int = 0,
+    /** 开始前自动退座阈值（秒）：0=关闭，60=开始前1分钟，30=开始前30秒，15=开始前15秒 */
+    val autoCancelBeforeSec: Int = 0,
     val plans: List<SeatAutoPlan> = emptyList(),
 )
 
@@ -53,7 +59,6 @@ object LibraryAutomation {
     private const val EXTRA_BOOKING_ID = "booking_id"
     private const val EXTRA_LABEL = "label"
     private const val EXTRA_REGION_ID = "region_id"
-    private const val EXTRA_DURATION_HOURS = "duration_hours"
     private const val EXTRA_PLAN_ID = "plan_id"
 
     private const val KIND_START_REMIND = "start_remind"
@@ -74,111 +79,257 @@ object LibraryAutomation {
             val plans = buildList {
                 for (i in 0 until arr.length()) {
                     val p = arr.optJSONObject(i) ?: continue
+                    val repeatSet: Set<Int> = if (p.has("repeatWeekdays")) {
+                        val wArr = p.optJSONArray("repeatWeekdays")
+                        buildSet {
+                            if (wArr != null) {
+                                for (j in 0 until wArr.length()) {
+                                    val w = wArr.optInt(j, -1)
+                                    if (w in 1..7) add(w)
+                                }
+                            }
+                        }
+                    } else {
+                        val legacyWeekday = p.optInt("weekday", 0)
+                        if (legacyWeekday == 0) (1..7).toSet()
+                        else if (legacyWeekday in 1..7) setOf(legacyWeekday)
+                        else emptySet()
+                    }
+                    val targetStart = p.optString("targetStartTime").takeIf { it.isNotBlank() }
+                        ?: p.optString("triggerTime").ifBlank { "08:00" }
                     add(
                         SeatAutoPlan(
                             id = p.optString("id").ifBlank { UUID.randomUUID().toString() },
                             enabled = p.optBoolean("enabled", true),
                             label = p.optString("label"),
-                            weekday = p.optInt("weekday", 0),
-                            triggerTime = p.optString("triggerTime").ifBlank { "08:00" },
+                            repeatWeekdays = repeatSet,
+                            targetStartTime = targetStart,
                             regionId = p.optInt("regionId", 0),
+                            layerId = p.optInt("layerId", 0),
                             regionName = p.optString("regionName"),
-                            durationHours = p.optInt("durationHours", 2).coerceIn(1, 6),
+                            preferredSeatId = p.optInt("preferredSeatId", 0),
+                            preferredSeatName = p.optString("preferredSeatName"),
+                            lastRunAt = p.optString("lastRunAt"),
+                            lastRunResult = p.optString("lastRunResult"),
                         ),
                     )
                 }
             }
+            val secVal = o.optInt("autoCancelBeforeSec", -1)
+            val rawSec = if (secVal >= 0) {
+                secVal
+            } else if (o.optInt("autoCancelBeforeMin", 0) > 0) {
+                60
+            } else {
+                0
+            }
+            val normalizedSec = when (rawSec) {
+                0, 15, 30, 60 -> rawSec
+                else -> if (rawSec > 0) 60 else 0
+            }
             LibraryAutoConfig(
                 remindBeforeStartMin = o.optInt("remindBeforeStartMin", 10),
                 remindBeforeEndMin = o.optInt("remindBeforeEndMin", 10),
-                autoCancelBeforeMin = o.optInt("autoCancelBeforeMin", 0),
+                autoCancelBeforeSec = normalizedSec,
                 plans = plans,
             )
         }.getOrDefault(LibraryAutoConfig())
     }
 
-    fun saveConfig(context: Context, config: LibraryAutoConfig) {
+    fun saveConfig(context: Context, config: LibraryAutoConfig, serverOffsetMs: Long = 0L) {
+        val prevPlans = loadConfig(context).plans
+        val nextMap = config.plans.associateBy { it.id }
+        prevPlans.forEach { old ->
+            val updated = nextMap[old.id]
+            if (updated == null || !updated.enabled) {
+                cancelPlanAlarm(context, old.id)
+            }
+        }
         val arr = JSONArray()
         config.plans.forEach { p ->
+            val daysArr = JSONArray().apply {
+                p.repeatWeekdays.sorted().forEach { put(it) }
+            }
             arr.put(
                 JSONObject()
                     .put("id", p.id)
                     .put("enabled", p.enabled)
                     .put("label", p.label)
-                    .put("weekday", p.weekday)
-                    .put("triggerTime", p.triggerTime)
+                    .put("repeatWeekdays", daysArr)
+                    .put("targetStartTime", p.targetStartTime)
                     .put("regionId", p.regionId)
+                    .put("layerId", p.layerId)
                     .put("regionName", p.regionName)
-                    .put("durationHours", p.durationHours),
+                    .put("preferredSeatId", p.preferredSeatId)
+                    .put("preferredSeatName", p.preferredSeatName)
+                    .put("lastRunAt", p.lastRunAt)
+                    .put("lastRunResult", p.lastRunResult),
             )
         }
         val root = JSONObject()
             .put("remindBeforeStartMin", config.remindBeforeStartMin)
             .put("remindBeforeEndMin", config.remindBeforeEndMin)
-            .put("autoCancelBeforeMin", config.autoCancelBeforeMin)
+            .put("autoCancelBeforeSec", config.autoCancelBeforeSec)
             .put("plans", arr)
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString(KEY_CONFIG, root.toString())
             .apply()
-        reschedulePlans(context)
+        reschedulePlans(context, serverOffsetMs)
+    }
+
+    /** 校验期望开始学习时间（每日 07:05–21:55，对应提前 5 分钟 07:00–21:50 开抢） */
+    fun isValidTargetStartTime(hhmm: String): Boolean {
+        val t = hhmm.trim()
+        if (!Regex("^\\d{2}:\\d{2}$").matches(t)) return false
+        val parts = t.split(':')
+        val h = parts[0].toIntOrNull() ?: return false
+        val m = parts[1].toIntOrNull() ?: return false
+        if (h !in 0..23 || m !in 0..59) return false
+        val mins = h * 60 + m
+        return mins in (7 * 60 + 5)..(21 * 60 + 55)
+    }
+
+    /** 计算期望开始时间对应的提前 5 分钟自动开抢时刻（HH:mm） */
+    fun triggerTimeOf(targetStartHHmm: String): String {
+        val t = targetStartHHmm.trim()
+        val parts = t.split(':')
+        val h = parts.getOrNull(0)?.toIntOrNull() ?: return t
+        val m = parts.getOrNull(1)?.toIntOrNull() ?: return t
+        val triggerMins = (h * 60 + m - 5).coerceAtLeast(0)
+        return String.format(Locale.CHINA, "%02d:%02d", triggerMins / 60, triggerMins % 60)
+    }
+
+    fun formatRepeatLabel(days: Set<Int>): String = when {
+        days.isEmpty() -> "仅一次"
+        days.size == 7 -> "每天"
+        days == setOf(1, 2, 3, 4, 5) -> "工作日"
+        days == setOf(6, 7) -> "周末"
+        else -> "周" + days.sorted().mapNotNull { w ->
+            if (w in 1..7) "一二三四五六日"[w - 1].toString() else null
+        }.joinToString("、")
+    }
+
+    fun cancelPlanAlarm(context: Context, planId: String) {
+        if (planId.isBlank()) return
+        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val reqCode = 60_000 + (planId.hashCode() and 0x1FFF)
+        val intent = buildIntent(context, KIND_AUTO_BOOK, "", "").apply {
+            putExtra(EXTRA_PLAN_ID, planId)
+        }
+        val pi = PendingIntent.getBroadcast(
+            context,
+            reqCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        am.cancel(pi)
+    }
+
+    fun formatAutoCancelLabel(sec: Int): String = when (sec) {
+        60 -> "开始前1分钟"
+        30 -> "开始前30秒"
+        15 -> "开始前15秒"
+        else -> "关"
+    }
+
+    /**
+     * 计算一条待签到预约在服务端时间轴下的预计自动退座时刻：
+     * 支持预约开始前 1 分钟 / 30 秒 / 15 秒自动退座；若主触发点已过但仍早于开始前 5 秒，则兜底在开始前 5 秒执行。
+     */
+    fun plannedAutoCancelMs(
+        cfg: LibraryAutoConfig,
+        booking: WsBooking,
+        serverNowMs: Long = System.currentTimeMillis(),
+    ): Long? {
+        if (cfg.autoCancelBeforeSec <= 0 || booking.isRoom || booking.status.trim() != "1") return null
+        val startMs = parseTimeMs(booking.start) ?: return null
+        val primary = startMs - cfg.autoCancelBeforeSec * 1000L
+        if (primary > serverNowMs + 2_000L) return primary
+        val fallback = startMs - 5_000L
+        return fallback.takeIf { it > serverNowMs + 2_000L }
+    }
+
+    /** 取消指定预约已注册的所有闹钟（更改自动退座时间或关闭开关时清理旧调度） */
+    fun cancelForBooking(context: Context, bookingId: String) {
+        if (bookingId.isBlank()) return
+        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val reqBase = bookingId.hashCode() and 0x0FFF
+        listOf(
+            40_000 + reqBase to KIND_START_REMIND,
+            45_000 + reqBase to KIND_END_REMIND,
+            50_000 + reqBase to KIND_AUTO_CANCEL,
+        ).forEach { (code, kind) ->
+            val pi = PendingIntent.getBroadcast(
+                context,
+                code,
+                buildIntent(context, kind, bookingId, ""),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            am.cancel(pi)
+        }
+    }
+
+    /** 批量按当前配置与服务端时间偏移重排多条进行中预约的提醒与自动退座闹钟 */
+    fun rescheduleBookings(context: Context, bookings: List<WsBooking>, serverOffsetMs: Long = 0L) {
+        bookings.forEach { scheduleForBooking(context, it, serverOffsetMs) }
     }
 
     /** 为一条进行中的座位预约挂载开始/结束提醒与防违约自动取消闹钟 */
-    fun scheduleForBooking(context: Context, booking: WsBooking) {
+    fun scheduleForBooking(context: Context, booking: WsBooking, serverOffsetMs: Long = 0L) {
         if (booking.isRoom || booking.id.isBlank()) return
+        cancelForBooking(context, booking.id)
         val cfg = loadConfig(context)
         val startMs = parseTimeMs(booking.start)
         val endMs = parseTimeMs(booking.end)
-        val now = System.currentTimeMillis()
+        val localNow = System.currentTimeMillis()
+        val serverNow = localNow + serverOffsetMs
         val reqBase = booking.id.hashCode() and 0x0FFF
 
         if (cfg.remindBeforeStartMin > 0 && startMs != null) {
-            val trigger = startMs - cfg.remindBeforeStartMin * 60_000L
-            if (trigger > now + 5_000L) {
+            val triggerLocal = (startMs - cfg.remindBeforeStartMin * 60_000L) - serverOffsetMs
+            if (triggerLocal > localNow + 5_000L) {
                 scheduleExactOrIdle(
                     context,
                     requestCode = 40_000 + reqBase,
-                    triggerAtMs = trigger,
-                    intent = buildIntent(context, KIND_START_REMIND, booking.id, "${booking.what} 即将开始，记得签到"),
+                    triggerAtMs = triggerLocal,
+                    intent = buildIntent(context, KIND_START_REMIND, booking.id, "${booking.what} 即将开始，记得按时入馆"),
                 )
             }
         }
         if (cfg.remindBeforeEndMin > 0 && endMs != null) {
-            val trigger = endMs - cfg.remindBeforeEndMin * 60_000L
-            if (trigger > now + 5_000L) {
+            val triggerLocal = (endMs - cfg.remindBeforeEndMin * 60_000L) - serverOffsetMs
+            if (triggerLocal > localNow + 5_000L) {
                 scheduleExactOrIdle(
                     context,
                     requestCode = 45_000 + reqBase,
-                    triggerAtMs = trigger,
-                    intent = buildIntent(context, KIND_END_REMIND, booking.id, "${booking.what} 即将结束，如需续约请及时操作"),
+                    triggerAtMs = triggerLocal,
+                    intent = buildIntent(context, KIND_END_REMIND, booking.id, "${booking.what} 即将结束，如需离馆请及时签退"),
                 )
             }
         }
-        if (cfg.autoCancelBeforeMin > 0 && startMs != null && booking.status.trim() == "1") {
-            // 智慧空间常见签到窗口为开始后 15 分钟内，保守以开始时刻 + 15 分钟作为违约参照线
-            val violationAt = startMs + 15 * 60_000L
-            val trigger = violationAt - cfg.autoCancelBeforeMin * 60_000L
-            if (trigger > now + 5_000L) {
-                scheduleExactOrIdle(
-                    context,
-                    requestCode = 50_000 + reqBase,
-                    triggerAtMs = trigger,
-                    intent = buildIntent(context, KIND_AUTO_CANCEL, booking.id, booking.what),
-                )
-            }
+        val autoCancelServerMs = plannedAutoCancelMs(cfg, booking, serverNow)
+        if (autoCancelServerMs != null) {
+            val triggerLocalMs = (autoCancelServerMs - serverOffsetMs).coerceAtLeast(localNow + 1_500L)
+            scheduleExactOrIdle(
+                context,
+                requestCode = 50_000 + reqBase,
+                triggerAtMs = triggerLocalMs,
+                intent = buildIntent(context, KIND_AUTO_CANCEL, booking.id, booking.what),
+            )
         }
     }
 
-    /** 重新排期全部定时预约助手计划（限制在 07:30–22:00） */
-    fun reschedulePlans(context: Context) {
+    /** 重新排期全部定时预约助手计划（提前 5 分钟触发，07:00–21:50 开抢，按服务端时间偏移换算） */
+    fun reschedulePlans(context: Context, serverOffsetMs: Long = 0L) {
         val cfg = loadConfig(context)
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val localNow = System.currentTimeMillis()
+        val serverNow = localNow + serverOffsetMs
         cfg.plans.forEach { plan ->
             val reqCode = 60_000 + (plan.id.hashCode() and 0x1FFF)
             val intent = buildIntent(context, KIND_AUTO_BOOK, "", plan.label).apply {
                 putExtra(EXTRA_REGION_ID, plan.regionId)
-                putExtra(EXTRA_DURATION_HOURS, plan.durationHours)
                 putExtra(EXTRA_PLAN_ID, plan.id)
             }
             val pi = PendingIntent.getBroadcast(
@@ -189,31 +340,41 @@ object LibraryAutomation {
             )
             am.cancel(pi)
             if (!plan.enabled || plan.regionId <= 0) return@forEach
-            val next = nextTriggerMs(plan.weekday, plan.triggerTime) ?: return@forEach
-            scheduleExactOrIdle(context, reqCode, next, intent)
+            val nextServerMs = nextTriggerServerMs(plan.repeatWeekdays, plan.targetStartTime, serverNow) ?: return@forEach
+            val triggerLocalMs = (nextServerMs - serverOffsetMs).coerceAtLeast(localNow + 2_000L)
+            scheduleExactOrIdle(context, reqCode, triggerLocalMs, intent)
         }
     }
 
-    private fun nextTriggerMs(weekday: Int, hhmm: String): Long? {
-        val parts = hhmm.split(':')
-        val h = parts.getOrNull(0)?.toIntOrNull() ?: return null
-        val m = parts.getOrNull(1)?.toIntOrNull() ?: return null
-        val mins = h * 60 + m
-        // 严格限定 07:30–22:00 开馆窗口
-        if (mins < 7 * 60 + 30 || mins > 22 * 60) return null
+    private fun nextTriggerServerMs(
+        repeatWeekdays: Set<Int>,
+        targetStartTime: String,
+        serverNowMs: Long,
+    ): Long? {
+        if (!isValidTargetStartTime(targetStartTime)) return null
+        val parts = targetStartTime.trim().split(':')
+        val th = parts.getOrNull(0)?.toIntOrNull() ?: return null
+        val tm = parts.getOrNull(1)?.toIntOrNull() ?: return null
+        val triggerMins = th * 60 + tm - 5
+        // 严格限定 07:00–21:50 开抢窗口
+        if (triggerMins < 7 * 60 || triggerMins > 21 * 60 + 50) return null
 
-        val cal = Calendar.getInstance()
-        val nowMs = cal.timeInMillis
-        cal.set(Calendar.HOUR_OF_DAY, h)
-        cal.set(Calendar.MINUTE, m)
-        cal.set(Calendar.SECOND, 0)
-        cal.set(Calendar.MILLISECOND, 0)
+        val cal = Calendar.getInstance().apply {
+            timeInMillis = serverNowMs
+            set(Calendar.HOUR_OF_DAY, triggerMins / 60)
+            set(Calendar.MINUTE, triggerMins % 60)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
 
         for (offset in 0..7) {
             val candidate = (cal.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, offset) }
-            if (candidate.timeInMillis <= nowMs + 10_000L) continue
+            if (candidate.timeInMillis <= serverNowMs + 5_000L) continue
+            if (repeatWeekdays.isEmpty()) {
+                return candidate.timeInMillis
+            }
             val cw = candidate.get(Calendar.DAY_OF_WEEK).let { if (it == Calendar.SUNDAY) 7 else it - 1 }
-            if (weekday == 0 || cw == weekday) return candidate.timeInMillis
+            if (cw in repeatWeekdays) return candidate.timeInMillis
         }
         return null
     }
@@ -301,39 +462,128 @@ object LibraryAutomation {
         }
     }
 
-    internal fun handleAutoBook(context: Context, regionId: Int, durationHours: Int, label: String, onDone: () -> Unit) {
+    internal fun handleAutoBook(
+        context: Context,
+        planId: String,
+        fallbackRegionId: Int,
+        fallbackLabel: String,
+        onDone: () -> Unit,
+    ) {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val client = (context.applicationContext as? com.fengkao.timetable.TimetableApp)?.container?.library
                     ?: LibraryClient(context)
-                if (!client.hasWsSession()) {
-                    notify(context, "预约助手未执行", "「$label」：请先登录智慧空间账号", regionId)
-                    return@launch
-                }
-                val defRes = client.fetchDefaultTime(regionId)
-                if (defRes !is LibResult.Ok) {
-                    notify(context, "预约助手未约到", "「$label」：无法获取默认时段", regionId)
-                    return@launch
-                }
-                val resolved = LibraryClient.resolveBookingRange(defRes.data, region = null, dayOffset = 0)
-                val startMs = parseTimeMs(resolved.startDateTime) ?: (System.currentTimeMillis() + 5 * 60_000L)
-                val dayEndMs = parseTimeMs("${resolved.dateStr} 22:00:00") ?: (startMs + 2 * 3_600_000L)
-                val endMs = minOf(startMs + durationHours * 3_600_000L, dayEndMs).coerceAtLeast(startMs + 30 * 60_000L)
-                val startStr = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.CHINA).format(Date(startMs))
-                val endStr = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.CHINA).format(Date(endMs))
-                val r = client.randomSeat(regionId, startStr, endStr)
-                when (r) {
-                    is LibResult.Ok -> {
-                        // 回读「我的预约」验证真实约到的座位名，绝不伪造结果
-                        val check = client.fetchMyBookings()
-                        val seatDesc = (check as? LibResult.Ok)?.data?.first?.firstOrNull()?.what
-                            ?.takeIf { it.isNotBlank() } ?: "请打开 App 查看具体座位"
-                        notify(context, "预约助手成功", "「$label」已约到：$seatDesc（请按时签到）", regionId + 1)
+                val initialCfg = loadConfig(context)
+                val plan = initialCfg.plans.firstOrNull { it.id == planId }
+                    ?.takeIf { it.enabled && it.regionId > 0 }
+                    ?: if (planId.isBlank() && fallbackRegionId > 0) {
+                        SeatAutoPlan(
+                            id = "",
+                            label = fallbackLabel.ifBlank { "定时抢座" },
+                            targetStartTime = "08:00",
+                            regionId = fallbackRegionId,
+                            regionName = "区域 $fallbackRegionId",
+                        )
+                    } else {
+                        return@launch
                     }
-                    is LibResult.NeedLogin -> notify(context, "预约助手需登录", r.message, regionId + 2)
-                    is LibResult.Fail -> notify(context, "预约助手失败", "「$label」：${r.message}", regionId + 3)
+
+                fun finishWithRecord(resultText: String, disableIfOnce: Boolean) {
+                    if (plan.id.isBlank()) return
+                    val latestCfg = loadConfig(context)
+                    val at = SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(Date(client.serverNowMs()))
+                    val updatedPlans = latestCfg.plans.map { p ->
+                        if (p.id != plan.id) p
+                        else p.copy(
+                            lastRunAt = at,
+                            lastRunResult = resultText,
+                            enabled = if (disableIfOnce && p.repeatWeekdays.isEmpty()) false else p.enabled,
+                        )
+                    }
+                    saveConfig(context, latestCfg.copy(plans = updatedPlans), client.serverTimeOffsetMs)
                 }
-                reschedulePlans(context)
+
+                if (!client.hasWsSession()) {
+                    finishWithRecord("未登录智慧空间", disableIfOnce = false)
+                    notify(context, "预约助手未执行", "「${plan.label}」：请先登录智慧空间账号", plan.regionId)
+                    return@launch
+                }
+
+                val seatRule = (client.fetchSeatRule() as? LibResult.Ok)?.data ?: WsSeatRule()
+                val myRes = client.fetchMyBookings()
+                if (myRes is LibResult.NeedLogin) {
+                    finishWithRecord("登录已失效，请重新登录", disableIfOnce = false)
+                    notify(context, "预约助手需登录", myRes.message, plan.regionId + 2)
+                    return@launch
+                }
+                if (myRes is LibResult.Ok) {
+                    val existing = myRes.data.first.firstOrNull {
+                        LibraryClient.isBookingInActiveWindow(it, client.serverNowMs(), seatRule.signInAfterStartMin)
+                    }
+                    if (existing != null) {
+                        val whatText = existing.what.ifBlank { "进行中座位" }
+                        finishWithRecord("已有有效预约（$whatText），已跳过", disableIfOnce = true)
+                        notify(context, "预约助手已跳过", "「${plan.label}」检测到已有有效预约「$whatText」，本次跳过", plan.regionId + 4)
+                        return@launch
+                    }
+                }
+
+                var lastErr = "无法获取可约时段"
+                for (attempt in 1..3) {
+                    val defRes = client.fetchDefaultTime(plan.regionId)
+                    if (defRes is LibResult.NeedLogin) {
+                        finishWithRecord("登录已失效，请重新登录", disableIfOnce = false)
+                        notify(context, "预约助手需登录", defRes.message, plan.regionId + 2)
+                        return@launch
+                    }
+                    val resolved = LibraryClient.resolveServerBookingRange((defRes as? LibResult.Ok)?.data)
+                    val attemptRes: LibResult<String> = if (plan.preferredSeatId > 0) {
+                        val prefRes = client.bookSeat(plan.preferredSeatId, resolved.startDateTime, resolved.endDateTime)
+                        when (prefRes) {
+                            is LibResult.Ok, is LibResult.NeedLogin -> prefRes
+                            is LibResult.Fail -> client.randomSeat(
+                                plan.regionId,
+                                resolved.startDateTime,
+                                resolved.endDateTime,
+                                plan.layerId,
+                            )
+                        }
+                    } else {
+                        client.randomSeat(plan.regionId, resolved.startDateTime, resolved.endDateTime, plan.layerId)
+                    }
+
+                    when (attemptRes) {
+                        is LibResult.Ok -> {
+                            val check = client.fetchMyBookings()
+                            val booked = (check as? LibResult.Ok)?.data?.first?.firstOrNull()
+                            if (booked != null) {
+                                // 约到座位后自动联动防违约退座与提醒闹钟
+                                scheduleForBooking(context, booked, client.serverTimeOffsetMs)
+                            }
+                            val seatDesc = booked?.what?.takeIf { it.isNotBlank() } ?: plan.regionName
+                            finishWithRecord("已约到 $seatDesc", disableIfOnce = true)
+                            notify(
+                                context,
+                                "预约助手成功",
+                                "「${plan.label}」已约到：$seatDesc（已同步提醒与防违约退座）",
+                                plan.regionId + 1,
+                            )
+                            return@launch
+                        }
+                        is LibResult.NeedLogin -> {
+                            finishWithRecord("登录已失效，请重新登录", disableIfOnce = false)
+                            notify(context, "预约助手需登录", attemptRes.message, plan.regionId + 2)
+                            return@launch
+                        }
+                        is LibResult.Fail -> {
+                            lastErr = attemptRes.message
+                            if (attempt < 3) delay(10_000L)
+                        }
+                    }
+                }
+
+                finishWithRecord("失败：${lastErr.take(40)}", disableIfOnce = true)
+                notify(context, "预约助手失败", "「${plan.label}」已重试 3 次仍未约到：$lastErr", plan.regionId + 3)
             } finally {
                 onDone()
             }
@@ -364,9 +614,9 @@ class LibraryAlarmReceiver : BroadcastReceiver() {
                     }
                     "auto_book" -> {
                         val regionId = intent.getIntExtra("region_id", 0)
-                        val hours = intent.getIntExtra("duration_hours", 2)
+                        val planId = intent.getStringExtra("plan_id").orEmpty()
                         val pending = goAsync()
-                        LibraryAutomation.handleAutoBook(context, regionId, hours, label) { pending.finish() }
+                        LibraryAutomation.handleAutoBook(context, planId, regionId, label) { pending.finish() }
                     }
                 }
             }

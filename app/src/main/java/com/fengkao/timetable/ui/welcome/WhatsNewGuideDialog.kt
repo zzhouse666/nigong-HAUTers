@@ -75,8 +75,8 @@ fun WhatsNewGuideDialog(
 ) {
     val features = listOf(
         WhatsNewFeatureItem(
-            title = "图书馆选座、快速签到与借阅",
-            description = "莲花街图书馆选座预约支持默认自定义时段、跳转独立空座页按桌号展示 A–F 座，首屏新增待签到一键「快速签到」与取消预约，同步支持馆藏查书借阅。",
+            title = "图书馆选座、定时抢座与借阅",
+            description = "莲花街图书馆支持实时空位检索、服务端签到倒计时、定时抢座计划（含优先具体座位）与防违约自动退座，同步支持馆藏查书借阅。",
             icon = Icons.Outlined.LocalLibrary,
             tint = Color(0xFF0EA5E9),
             actionLabel = "去看看",

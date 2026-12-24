@@ -36,6 +36,7 @@ import com.fengkao.timetable.SyncScheduler
 import com.fengkao.timetable.data.TermCalculator
 import com.fengkao.timetable.ui.MainViewModel
 import com.fengkao.timetable.ui.glass.GlassDropdown
+import com.fengkao.timetable.ui.library.LibraryAccountManageContent
 import com.fengkao.timetable.ui.pickup.PickupAccountScreen
 import com.fengkao.timetable.ui.pickup.PickupAccountViewModel
 import com.fengkao.timetable.ui.pickup.PickupVmFactories
@@ -82,6 +83,7 @@ fun ProfileScreen(
     }
     val webVpn = appContainer.webVpn
     var unifiedAuthVersion by remember { mutableIntStateOf(0) }
+    var libraryAuthVersion by remember { mutableIntStateOf(0) }
     val notifPermLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
@@ -145,6 +147,9 @@ fun ProfileScreen(
                     val pickupLoggedCount = pickupState.loginStates.values.count { it.loggedIn }
                     val unifiedSaved = remember(unifiedAuthVersion, s.account) { webVpn.hasCredentials(s.account) }
                     val unifiedTicketOk = remember(unifiedAuthVersion) { webVpn.hasValidTicket() }
+                    val libraryLoggedIn = remember(libraryAuthVersion) {
+                        appContainer.library.hasWsSession() || appContainer.library.hasOpacSession()
+                    }
                     SettingsSection("账号与服务") {
                         SettingsItem(
                             "统一身份认证",
@@ -161,6 +166,14 @@ fun ProfileScreen(
                             },
                             divider = true,
                         ) { go(ProfilePage.UNIFIED_AUTH) }
+                        SettingsItem(
+                            "图书馆账号",
+                            Icons.Outlined.LocalLibrary,
+                            subtitle = "智慧空间选座与图书借阅账号",
+                            value = if (libraryLoggedIn) "已登录" else "未登录",
+                            valueColor = if (libraryLoggedIn) BrandGreen else InkGray,
+                            divider = true,
+                        ) { go(ProfilePage.LIBRARY_ACCOUNT) }
                         SettingsItem(
                             "学习通账号",
                             Icons.Outlined.Assignment,
@@ -201,6 +214,13 @@ fun ProfileScreen(
                     webVpn = webVpn,
                     defaultAccount = s.account,
                     onChanged = { unifiedAuthVersion++ },
+                )
+                ProfilePage.LIBRARY_ACCOUNT -> LibraryAccountManageContent(
+                    defaultAccount = s.account,
+                    onStatusChanged = {
+                        libraryAuthVersion++
+                        unifiedAuthVersion++
+                    },
                 )
                 ProfilePage.ACCOUNT -> {
                     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally,

@@ -862,7 +862,7 @@
       <div>
         <div class="ver-badge">
           <span class="pulse-dot"></span>
-          <span id="heroVerText">最新版本 V1.0.21 · 28.1 MB · 免费开源</span>
+          <span id="heroVerText">最新版本 V1.0.22 · 28.1 MB · 免费开源</span>
         </div>
         <h1>
           把河工大的每一天，<br />
@@ -884,7 +884,7 @@
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               <span>
                 <span id="dlBtnLabel">下载泥工 APK</span>
-                <span class="btn-sub" id="dlBtnSub" style="display:block;">V1.0.21 · cdn.gh-proxy.com 极速通道</span>
+                <span class="btn-sub" id="dlBtnSub" style="display:block;">V1.0.22 · cdn.gh-proxy.com 极速通道</span>
               </span>
             </button>
             <div class="btn-secondary-group">
@@ -1356,17 +1356,17 @@
             <span class="p-tag" id="logSyncState">正在同步 GitHub Releases…</span>
           </div>
           <div class="log-meta">
-            <strong id="logTag" style="color:var(--ink);">V1.0.21</strong>
+            <strong id="logTag" style="color:var(--ink);">V1.0.22</strong>
             <span id="logDate">最新正式版</span>
             <span id="logSize">28.1 MB</span>
-            <span>· 重要功能体验升级</span>
+            <span>· 图书馆选座与自动退座重大升级</span>
           </div>
           <ul class="log-list" id="logList">
-            <li>新增河工大图书馆全套服务：莲花街图书馆选座预约（默认自定义时段、点击楼层跳转独立空座页、按桌号分 A–F 座）、首屏待签到一键快速签到、取消预约与馆藏查书借阅</li>
-            <li>新增体育场馆原生预约与取消：支持乒乓球馆/羽毛球馆余量直查、点击可约时段二次确认预约，以及纯原生「我的场馆预约」与一键取消预约</li>
-            <li>增强教务信息中心与校外 WebVPN 通道：修复工大要闻 404 与宣讲会乱码，统一身份认证会话持久化并在校外自动切换 WebVPN 访问教务处与图书馆</li>
-            <li>升级宿舍电费与校园地图：宿舍电费切换为电量「度」并按 0.56 元/度自动折算余额；校园地图新增校医院、行知公寓并校准多栋教学楼位置</li>
-            <li>修复顺丰秒退与拼多多扫码断连，移除顺丰常驻通知横幅；新增全品牌安卓后台无限制权限引导与 V1.0.21 升级后新功能速览引导</li>
+            <li>修复图书馆约座失败（「必须上传终端类型信息」）、状态徽标显示 null 及首页空位预览未按实时时段统计的问题</li>
+            <li>重构图书馆选座流程：首页直接展示莲花街各区实时剩余空位，进入区域页每 30 秒同步服务端最新 +5 分钟至 22:00 时段，选中座位后即时核对确认</li>
+            <li>升级「我的约座」：过滤已取消记录、粗体展示座位号与时间段、动态状态操作、服务端实时签到倒计时、居中「存长图」保存全部记录至相册，当前时段内有约座时默认直达「我的约座」</li>
+            <li>全面升级定时预约计划与防违约退座：支持 07:05–21:55 期望开始时间提前 5 分钟开抢、重复周期自由多选、完整楼层区域与优先具体座位（被占自动随机）、失败自动重试与防违约联动；防违约自动退座精细至开始前 1 分钟 / 30 秒 / 15 秒</li>
+            <li>收口图书馆账号管理至图书馆右上角图标与「我的 → 图书馆账号」，并修复远端公告读取异常</li>
           </ul>
         </div>
 
@@ -1450,7 +1450,7 @@
     (function () {
       "use strict";
 
-      var RAW_APK_URL = "https://github.com/zzhouse666/nigong-HAUTers/releases/download/V1.0.21/nigong.apk";
+      var RAW_APK_URL = "https://github.com/zzhouse666/nigong-HAUTers/releases/download/V1.0.22/nigong.apk";
       var DOUYIN_GROUP_URL = "https://v.douyin.com/group/331574908381";
       var DOUYIN_GROUP_NUM = "331574908381";
       var GITHUB_API_URL = "https://api.github.com/repos/zzhouse666/nigong-HAUTers/releases/latest";
@@ -1464,7 +1464,7 @@
       ];
 
       var selectedMirror = MIRRORS[0];
-      var latestVersionTag = "V1.0.21";
+      var latestVersionTag = "V1.0.22";
       var latestApkSizeText = "28.1 MB";
       var mirrorResults = {};
       var qrMode = "apk";
@@ -1686,7 +1686,7 @@
           document.getElementById("logSyncState").textContent = "已实时同步 GitHub Releases";
           updateDownloadLabels();
         } catch (e) {
-          document.getElementById("logSyncState").textContent = "离线内置版本 · 1.0.21";
+          document.getElementById("logSyncState").textContent = "离线内置版本 · 1.0.22";
         } finally {
           if (timer) clearTimeout(timer);
         }
